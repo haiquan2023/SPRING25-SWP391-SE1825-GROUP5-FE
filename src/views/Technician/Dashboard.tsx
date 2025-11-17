@@ -112,8 +112,6 @@ export default function TechnicianDashboard() {
     switch (activePage) {
       case 'work-queue':
         return <WorkQueue />
-      case 'work-schedule':
-        return <WorkSchedule />
       case 'profile':
         return <WorkQueue />
       default:
@@ -260,21 +258,14 @@ export default function TechnicianDashboard() {
           {/* Navigation */}
           <nav>
             <div style={{ marginBottom: '24px' }}>
-              <h3 style={{
-                fontSize: '12px',
-                fontWeight: '600',
-                color: 'var(--text-tertiary)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                margin: '0 0 12px 0',
-                display: sidebarCollapsed ? 'none' : 'block'
-              }}>
+              <h3
+                className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-2"
+                style={{
+                  display: sidebarCollapsed ? 'none' : 'block'
+                }}>
                 Công việc
               </h3>
-            {[
-              { icon: Wrench, label: 'Hàng đợi công việc', page: 'work-queue' },
-              { icon: Calendar, label: 'Lịch làm việc', page: 'work-schedule' }
-            ].map((item, index) => (
+            {[{ icon: Wrench, label: 'Hàng đợi công việc', page: 'work-queue' }].map((item, index) => (
               <div
                 key={index}
                 onClick={() => setActivePage(item.page)}

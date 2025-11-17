@@ -214,7 +214,7 @@ export const InlineAddPartsRow: React.FC<InlineAddPartsRowProps> = ({
             <ChevronDown size={14} />
           </button>
 
-          {showDropdown && dropdownPosition && typeof document !== 'undefined' && createPortal(
+          {showDropdown && typeof document !== 'undefined' && createPortal(
             <div
               ref={(el) => { dropdownRef.current = el }}
               className="inline-parts-dropdown"
@@ -222,10 +222,11 @@ export const InlineAddPartsRow: React.FC<InlineAddPartsRowProps> = ({
               onMouseDown={(e) => e.stopPropagation()}
               style={{
                 position: 'fixed',
-                left: `${dropdownPosition.left}px`,
-                top: `${dropdownPosition.top}px`,
-                width: '600px',
-                maxHeight: '500px',
+                right: 24,
+                bottom: 24,
+                width: '640px',
+                maxWidth: 'calc(100vw - 32px)',
+                maxHeight: '70vh',
                 backgroundColor: '#fff',
                 border: '1px solid #e5e7eb',
                 borderRadius: '12px',

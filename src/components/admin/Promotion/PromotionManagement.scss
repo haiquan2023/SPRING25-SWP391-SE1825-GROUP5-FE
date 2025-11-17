@@ -9,6 +9,9 @@
 @use './Promotion/_promotion-form-modal' as *;
 
 .admin-promotions {
+  padding-left: 0;
+  padding-right: 0;
+
   .toolbar-search .icon {
     position: absolute !important;
     left: 10px !important;

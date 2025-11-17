@@ -75,8 +75,6 @@ export default function StaffDashboard() {
         return <QRCheckIn />
       case 'service-orders':
         return <ServiceOrdersPage />
-      case 'inventory':
-        return <InventoryPage />
       case 'technician-schedule':
         return <TechnicianSchedulePage />
       case 'create-booking':
@@ -307,9 +305,8 @@ export default function StaffDashboard() {
               }}>
                 Quản lý
               </h3>
-              {[
+              {[/*{ icon: Package, label: 'Quản lý kho', page: 'inventory' },*/
                 { icon: QrCode, label: 'Quét mã Check-in', page: 'qr-checkin' },
-                { icon: Package, label: 'Quản lý kho', page: 'inventory' },
                 { icon: ClipboardList, label: 'Tạo booking', page: 'create-booking' }
               ].map((item, index) => (
                 <div

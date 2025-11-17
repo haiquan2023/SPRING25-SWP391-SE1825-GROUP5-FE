@@ -75,6 +75,9 @@ export interface TemplateItemResponse {
     brand?: string
     price?: number
     createdAt: string
+    categoryId?: number
+    categoryName?: string
+    description?: string
 }
 
 export interface GetItemsResponse {
@@ -285,14 +288,46 @@ export class ServiceChecklistTemplateService {
     }
 
     /**
-     * Lấy items của template (public) – trả về raw response
+     * Lấy items của template (admin) – map từ API BE về dạng FE đang dùng
      */
     static async getTemplateItemsResponse(templateId: number): Promise<GetItemsResponse> {
         try {
             const response = await api.get(`/service-templates/${templateId}/items`)
-            return response.data
-        } catch (error: any) {
+            const raw = response.data
 
+            let rawItems: any[] = []
+            if (Array.isArray(raw?.data)) {
+                rawItems = raw.data
+            } else if (Array.isArray(raw)) {
+                rawItems = raw
+            } else if (Array.isArray(raw?.items)) {
+                rawItems = raw.items
+            }
+
+            const items: TemplateItemResponse[] = rawItems.map((i: any) => {
+                const category = i.category || {}
+                return {
+                    itemId: i.itemID ?? i.itemId,
+                    // Dùng categoryId làm partId để UI hiện tại vẫn hoạt động
+                    partId: i.partId ?? i.categoryId ?? 0,
+                    partName: i.partName ?? category.categoryName ?? '',
+                    partNumber: i.partNumber,
+                    brand: i.brand,
+                    price: i.price,
+                    createdAt: i.createdAt,
+                    categoryId: i.categoryId,
+                    categoryName: category.categoryName,
+                    description: i.description ?? category.description,
+                }
+            })
+
+            // UI hiện tại chỉ dùng items, không dùng templateName
+            return {
+                templateId: templateId,
+                templateName: '',
+                items,
+            }
+        } catch (error: any) {
             throw new Error(error.response?.data?.message || 'Lỗi khi lấy items của template')
         }
     }
