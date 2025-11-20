@@ -1755,7 +1755,7 @@ export default function AdminDashboard() {
               fontWeight: '500',
               color: 'var(--text-primary)'
             }}>
-              Admin User
+              Quản trị viên
             </span>
             <LogOut size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
@@ -1800,9 +1800,9 @@ export default function AdminDashboard() {
                   fontSize: '20px',
                   fontWeight: '700',
                   color: 'var(--text-primary)',
-                  margin: '0'
+                  margin: 0
                 }}>
-                  Admin Panel
+                  Bảng điều khiển quản trị
                 </h1>
                 <p style={{
                   fontSize: '12px',

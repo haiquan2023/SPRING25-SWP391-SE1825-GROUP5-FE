@@ -118,8 +118,8 @@ export default function StaffDashboard() {
               color: 'var(--text-primary)'
             }}
             className="mobile-menu-btn"
-            title="Toggle mobile menu"
-            aria-label="Toggle mobile menu"
+            title="Mở/đóng menu trên di động"
+            aria-label="Mở hoặc đóng menu trên di động"
           >
             <Menu size={20} />
           </button>
@@ -129,7 +129,6 @@ export default function StaffDashboard() {
             color: 'var(--text-primary)',
             margin: 0
           }}>
-            Staff Panel
           </h1>
           {centerName && (
             <div style={{
@@ -184,7 +183,7 @@ export default function StaffDashboard() {
               fontWeight: '300',
               color: 'var(--text-primary)'
             }}>
-              Staff User
+              Nhân viên
             </span>
             <LogOut size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
@@ -233,7 +232,7 @@ export default function StaffDashboard() {
                   color: 'var(--text-primary)',
                   margin: '0'
                 }}>
-                  Staff Panel
+                  Bảng điều khiển nhân viên
                 </h1>
                 <p style={{
                   fontSize: '11px',
