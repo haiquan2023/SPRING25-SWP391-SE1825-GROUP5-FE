@@ -1,4 +1,5 @@
 import React from 'react'
+import CustomSelect from './CustomSelect'
 
 interface LocationTimeFormProps {
   technicians: any[]
@@ -65,41 +66,18 @@ export default function LocationTimeForm({
             }}>
               Kỹ thuật viên <span style={{color: '#ef4444'}}>*</span>
             </label>
-            <select
+            <CustomSelect
               value={locationTimeInfo.technicianId}
-              onChange={(e) => onSelectTechnician(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px 12px',
-                border: '1px solid #d1d5db',
-                borderRadius: '6px',
-                fontSize: '13px',
-                fontWeight: 400,
-                color: '#111827',
-                background: '#ffffff',
-                cursor: 'pointer',
-                boxSizing: 'border-box',
-                outline: 'none',
-                WebkitAppearance: 'none',
-                MozAppearance: 'none',
-                appearance: 'none'
-              }}
-            >
-              <option value="" style={{ color: '#6b7280', background: '#fff' }}>-- Chọn kỹ thuật viên --</option>
-              {technicians.map((tech) => (
-                <option 
-                  key={tech.technicianId} 
-                  value={tech.technicianId} 
-                  style={{ 
-                    color: '#111827',
-                    background: '#fff',
-                    padding: '8px'
-                  }}
-                >
-                  {tech.fullName || tech.userName}
-                </option>
-              ))}
-            </select>
+              onChange={onSelectTechnician}
+              options={[
+                { value: '', label: '-- Chọn kỹ thuật viên --' },
+                ...technicians.map(tech => ({
+                  value: String(tech.technicianId),
+                  label: tech.userFullName || tech.fullName || tech.userName || `KTV #${tech.technicianId}`
+                }))
+              ]}
+              placeholder="-- Chọn kỹ thuật viên --"
+            />
         </div>
 
         {/* Date Selector */}

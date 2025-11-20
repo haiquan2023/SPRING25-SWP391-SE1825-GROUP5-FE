@@ -8,6 +8,7 @@ import { TechnicianService } from '@/services/technicianService'
 import { createBooking, holdSlot } from '@/services/bookingFlowService'
 import { TechnicianTimeSlotService } from '@/services/technicianTimeSlotService'
 import { TimeSlotService } from '@/services/technicianService'
+import { vehicleModelService } from '@/services/vehicleModelManagement'
 import toast from 'react-hot-toast'
 
 // Import các component đã tách
@@ -17,7 +18,8 @@ import {
   CustomerInfoForm,
   VehicleInfoForm,
   ServiceForm,
-  LocationTimeForm
+  LocationTimeForm,
+  PromotionSection
 } from './booking'
 
 interface NewAccountInfo {
@@ -46,13 +48,24 @@ export default function CreateBookingPage() {
 
   // Vehicle states
   const [vehicles, setVehicles] = useState<any[]>([])
+  const [models, setModels] = useState<any[]>([])
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null)
   const [vehicleInfo, setVehicleInfo] = useState({
     licensePlate: '',
     carModel: '',
-    mileage: ''
+    mileage: '',
+    modelId: ''
   })
-  const [showCreateVehicle, setShowCreateVehicle] = useState(false)
+  const [isCreatingVehicle, setIsCreatingVehicle] = useState(false)
+  const [vehicleErrors, setVehicleErrors] = useState<{
+    licensePlate?: string
+    carModel?: string
+    modelId?: string
+  }>({})
+
+  // Promotion states
+  const [promotions, setPromotions] = useState<any[]>([])
+  const [selectedPromotionId, setSelectedPromotionId] = useState<number | null>(null)
 
   // Service states
   const [services, setServices] = useState<any[]>([])
@@ -82,11 +95,13 @@ export default function CreateBookingPage() {
   useEffect(() => {
     const loadInitialData = async () => {
       try {
-        const [svcRes, techRes] = await Promise.all([
+        const [svcRes, techRes, modelsRes] = await Promise.all([
           ServiceManagementService.getServices({ pageNumber: 1, pageSize: 100 }),
-          TechnicianService.list({ pageNumber: 1, pageSize: 100 })
+          TechnicianService.list({ pageNumber: 1, pageSize: 100 }),
+          vehicleModelService.getActive()
         ])
         setServices(svcRes.services || [])
+        setModels(modelsRes || [])
         
         // Filter technicians by staff's centerId
         const allTechnicians = techRes.technicians || []
@@ -107,36 +122,25 @@ export default function CreateBookingPage() {
     loadInitialData()
   }, [staffCenterId])
 
-  // Realtime search customer
+  // Realtime search customer (partial match)
   const handleSearchCustomer = useCallback(async (query: string) => {
-    if (!query.trim()) {
+    if (!query.trim() || query.trim().length < 2) {
       setSearchResults([])
       return
     }
 
     setSearching(true)
     try {
-      const phoneRegex = /^0\d{9}$/
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      // Use new search API for partial match
+      const result = await CustomerService.searchCustomers(query.trim(), 10)
       
-      let params: { email?: string; phone?: string } = {}
-      if (emailRegex.test(query.trim())) {
-        params.email = query.trim()
-      } else if (phoneRegex.test(query.trim())) {
-        params.phone = query.trim()
-      } else {
-        params.phone = query.trim()
-      }
-
-      const result = await CustomerService.findByEmailOrPhone(params)
-      
-      if (result.data?.customerId) {
-        setSearchResults([{
-          customerId: result.data.customerId,
-          userFullName: result.data.fullName,
-          userEmail: result.data.email,
-          userPhoneNumber: result.data.phoneNumber
-        }])
+      if (result.success && result.data && result.data.length > 0) {
+        setSearchResults(result.data.map((customer: any) => ({
+          customerId: customer.customerId,
+          userFullName: customer.userFullName || customer.fullName || '',
+          userEmail: customer.userEmail || customer.email || '',
+          userPhoneNumber: customer.userPhoneNumber || customer.phoneNumber || ''
+        })))
       } else {
         setSearchResults([])
       }
@@ -225,41 +229,108 @@ export default function CreateBookingPage() {
     setVehicleInfo({
       licensePlate: vehicle.licensePlate || '',
       carModel: vehicle.modelName || vehicle.vin || '',
-      mileage: String(vehicle.currentMileage || 0)
+      mileage: String(vehicle.currentMileage || 0),
+      modelId: String(vehicle.modelId || '')
     })
   }
 
   // Create new vehicle
   const handleCreateVehicle = async () => {
+    // Clear previous errors
+    setVehicleErrors({})
+
     if (!customerFound?.customerId) {
       toast.error('Vui lòng chọn khách hàng trước')
       return
     }
 
-    if (!vehicleInfo.licensePlate || !vehicleInfo.carModel) {
-      toast.error('Vui lòng điền biển số và dòng xe')
+    // Validate each field
+    const errors: {
+      licensePlate?: string
+      carModel?: string
+      modelId?: string
+    } = {}
+
+    // Validate VIN (must be exactly 17 characters)
+    if (!vehicleInfo.carModel || vehicleInfo.carModel.trim() === '') {
+      errors.carModel = 'Số VIN không được để trống'
+    } else {
+      const vinLength = vehicleInfo.carModel.trim().length
+      if (vinLength !== 17) {
+        const missing = 17 - vinLength
+        if (vinLength < 17) {
+          errors.carModel = `VIN thiếu ${missing} ký tự (cần đủ 17 ký tự)`
+        } else {
+          errors.carModel = `VIN dư ${vinLength - 17} ký tự (chỉ được 17 ký tự)`
+        }
+      } else {
+        // VIN standard: 17 characters, alphanumeric, no I, O, Q
+        const vinRegex = /^[A-HJ-NPR-Z0-9]{17}$/
+        if (!vinRegex.test(vehicleInfo.carModel.trim())) {
+          errors.carModel = 'VIN không hợp lệ (chỉ chứa chữ và số, không có I, O, Q)'
+        }
+      }
+    }
+
+    if (!vehicleInfo.modelId || vehicleInfo.modelId === '') {
+      errors.modelId = 'Vui lòng chọn model xe'
+    }
+
+    // Validate License Plate (Vietnamese format)
+    if (!vehicleInfo.licensePlate || vehicleInfo.licensePlate.trim() === '') {
+      errors.licensePlate = 'Biển số xe không được để trống'
+    } else {
+      const plateLength = vehicleInfo.licensePlate.trim().length
+      if (plateLength < 5) {
+        const missing = 5 - plateLength
+        errors.licensePlate = `Biển số thiếu ${missing} ký tự (tối thiểu 5 ký tự)`
+      } else {
+        // Vietnamese license plate patterns
+        // 51A-123.45 (xe con) OR 29A-12345 (taxi) OR 51A-1234 (xe máy)
+        const plateRegex = /^[0-9]{2}[A-Z]{1,2}[-\s]?[0-9]{3,5}\.?[0-9]{0,2}$/
+        if (!plateRegex.test(vehicleInfo.licensePlate.trim())) {
+          errors.licensePlate = 'Biển số không đúng định dạng VN (VD: 51A-123.45 hoặc 29A-12345)'
+        }
+      }
+    }
+
+    // If has errors, show them and stop
+    if (Object.keys(errors).length > 0) {
+      setVehicleErrors(errors)
+      toast.error('Vui lòng kiểm tra lại thông tin xe')
       return
     }
 
+    setIsCreatingVehicle(true)
     try {
       const result = await VehicleService.createVehicle({
         customerId: customerFound.customerId,
         vin: vehicleInfo.carModel,
         licensePlate: vehicleInfo.licensePlate,
         currentMileage: Number(vehicleInfo.mileage || 0),
+        modelId: Number(vehicleInfo.modelId),
         color: 'Không xác định'
       })
 
       if (result.data?.vehicleId) {
-        toast.success('Tạo xe thành công')
+        toast.success('Tạo xe thành công!')
         setSelectedVehicleId(result.data.vehicleId)
-        setShowCreateVehicle(false)
+        setVehicleErrors({}) // Clear errors
         
+        // Reload danh sách xe
         const vehiclesRes = await VehicleService.getCustomerVehicles(customerFound.customerId)
         setVehicles(vehiclesRes.data?.vehicles || [])
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Không thể tạo xe')
+      const errorMsg = error.response?.data?.message || 'Không thể tạo xe'
+      toast.error(errorMsg)
+      
+      // Nếu có specific error từ API, map vào field errors
+      if (error.response?.data?.errors) {
+        setVehicleErrors(error.response.data.errors)
+      }
+    } finally {
+      setIsCreatingVehicle(false)
     }
   }
 
@@ -365,7 +436,7 @@ export default function CreateBookingPage() {
       setSearchQuery('')
       setVehicles([])
       setSelectedVehicleId(null)
-      setVehicleInfo({ licensePlate: '', carModel: '', mileage: '' })
+      setVehicleInfo({ licensePlate: '', carModel: '', mileage: '', modelId: '' })
       setSelectedServices([])
       setServiceNotes('')
       setLocationTimeInfo({ technicianId: '', date: '', time: '', technicianSlotId: undefined })
@@ -413,22 +484,34 @@ export default function CreateBookingPage() {
         isCreating={creatingAccount}
       />
 
-      {/* 1 & 2. Customer and Vehicle Info - Side by Side */}
+      {/* 1 & 2. Customer/Promotion and Vehicle Info - Side by Side */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '24px' }}>
-        {/* 1. Customer Info Form */}
-        <CustomerInfoForm
-          customerInfo={{
-            fullName: customerFound?.userFullName || '',
-            phone: customerFound?.userPhoneNumber || '',
-            email: customerFound?.userEmail || ''
-          }}
-          isAutoFilled={!!customerFound}
-          readOnly={!!customerFound}
-        />
+        {/* Left Column: Customer Info + Promotion */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* 1. Customer Info Form */}
+          <CustomerInfoForm
+            customerInfo={{
+              fullName: customerFound?.userFullName || '',
+              phone: customerFound?.userPhoneNumber || '',
+              email: customerFound?.userEmail || ''
+            }}
+            isAutoFilled={!!customerFound}
+            readOnly={!!customerFound}
+          />
 
+          {/* Promotion Section */}
+          <PromotionSection
+            promotions={promotions}
+            selectedPromotionId={selectedPromotionId}
+            onSelectPromotion={setSelectedPromotionId}
+          />
+        </div>
+
+        {/* Right Column: Vehicle Info */}
         {/* 2. Vehicle Info Form */}
         <VehicleInfoForm
           vehicles={vehicles}
+          models={models}
           selectedVehicleId={selectedVehicleId}
           vehicleInfo={vehicleInfo}
           onSelectVehicle={(vehicleId) => {
@@ -439,15 +522,28 @@ export default function CreateBookingPage() {
                 setVehicleInfo({
                   licensePlate: vehicle.licensePlate || '',
                   carModel: vehicle.modelName || vehicle.vin || '',
-                  mileage: String(vehicle.currentMileage || 0)
+                  mileage: String(vehicle.currentMileage || 0),
+                  modelId: String(vehicle.modelId || '')
                 })
+                setVehicleErrors({}) // Clear errors when select vehicle
               }
             } else {
               setSelectedVehicleId(null)
-              setVehicleInfo({ licensePlate: '', carModel: '', mileage: '' })
+              setVehicleInfo({ licensePlate: '', carModel: '', mileage: '', modelId: '' })
+              setVehicleErrors({}) // Clear errors when reset
             }
           }}
+          onCreateVehicle={handleCreateVehicle}
           setVehicleInfo={setVehicleInfo}
+          isCreatingVehicle={isCreatingVehicle}
+          errors={vehicleErrors}
+          onClearError={(field) => {
+            setVehicleErrors(prev => {
+              const newErrors = { ...prev }
+              delete newErrors[field as keyof typeof newErrors]
+              return newErrors
+            })
+          }}
         />
       </div>
 

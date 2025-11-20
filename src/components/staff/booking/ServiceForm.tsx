@@ -53,17 +53,34 @@ export default function ServiceForm({
         // Load checklist items
         setLoadingItems(prev => new Set(prev).add(serviceId))
         try {
-          const templates = await ServiceChecklistTemplateService.getTemplatesByServiceWithItems(Number(serviceId), true)
+          // 1. Load templates của service để lấy templateId
+          const templates = await ServiceChecklistTemplateService.getTemplatesByService(Number(serviceId), true)
           
-          // Lấy tất cả items từ tất cả templates
-          const allItems: any[] = []
-          templates.forEach(template => {
-            if (template.items && template.items.length > 0) {
-              allItems.push(...template.items)
+          // 2. Lấy tất cả categories từ tất cả templates
+          const allCategories: any[] = []
+          
+          for (const template of templates) {
+            const templateId = template.templateId || template.templateID
+            if (templateId) {
+              // 3. Gọi API /service-templates/{templateId}/items
+              const items = await ServiceChecklistTemplateService.getTemplateItems(templateId)
+              
+              // 4. Extract categories từ items
+              if (Array.isArray(items)) {
+                items.forEach((item: any) => {
+                  if (item.category) {
+                    // Tránh duplicate
+                    const exists = allCategories.some(c => c.categoryId === item.category.categoryId)
+                    if (!exists) {
+                      allCategories.push(item.category)
+                    }
+                  }
+                })
+              }
             }
-          })
+          }
           
-          setServiceItems(prev => ({ ...prev, [serviceId]: allItems }))
+          setServiceItems(prev => ({ ...prev, [serviceId]: allCategories }))
         } catch (error) {
           console.error('Error loading service items:', error)
           toast.error('Không thể tải chi tiết dịch vụ')
@@ -203,12 +220,12 @@ export default function ServiceForm({
                     color: 'var(--text-secondary)',
                     marginBottom: '8px'
                   }}>
-                    Phụ tùng sẽ được bảo dưỡng:
+                    Danh mục phụ tùng sẽ được bảo dưỡng:
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {items.map((item, index) => (
                         <div
-                          key={item.itemId || index}
+                          key={item.categoryId || index}
                           style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -224,8 +241,7 @@ export default function ServiceForm({
                             background: 'var(--text-secondary)'
                           }}></div>
                           <span>
-                            {item.partName || item.name || item.description || 
-                             `Phụ tùng #${item.partId || item.itemId || index + 1}`}
+                            {item.categoryName || item.description || `Danh mục #${item.categoryId || index + 1}`}
                           </span>
                         </div>
                     ))}
