@@ -1,5 +1,18 @@
 import api from './api'
 
+const CENTER_CACHE_TTL_MS = 5 * 60 * 1000 // 5 phút
+type CenterCacheEntry = {
+  timestamp: number
+  response: CenterListResponse
+}
+const activeCentersCache = new Map<string, CenterCacheEntry>()
+const getCenterCacheKey = (params: CenterListParams = {}) => {
+  const entries = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .sort(([a], [b]) => a.localeCompare(b))
+  return JSON.stringify(entries)
+}
+
 // Center Management Types
 export type Center = {
   centerId: number
@@ -92,11 +105,17 @@ export const CenterService = {
 
   // Get active centers only
   async getActiveCenters(params: CenterListParams = {}): Promise<CenterListResponse> {
+    const cacheKey = getCenterCacheKey(params)
+    const cached = activeCentersCache.get(cacheKey)
+    if (cached && Date.now() - cached.timestamp < CENTER_CACHE_TTL_MS) {
+      return cached.response
+    }
+
     const { data } = await api.get('/center/active', { params })
 
     // Handle the response format from your API
     if (data.success && data.data && data.data.centers) {
-      return {
+      const response: CenterListResponse = {
         centers: data.data.centers,
         pageNumber: 1,
         pageSize: data.data.centers.length,
@@ -105,8 +124,12 @@ export const CenterService = {
         hasPreviousPage: false,
         hasNextPage: false
       }
+      activeCentersCache.set(cacheKey, { timestamp: Date.now(), response })
+      return response
     } else if (data.centers) {
-      return data
+      const response = data as CenterListResponse
+      activeCentersCache.set(cacheKey, { timestamp: Date.now(), response })
+      return response
     } else {
       throw new Error('Invalid response format from server')
     }
