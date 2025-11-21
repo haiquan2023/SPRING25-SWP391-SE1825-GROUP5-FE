@@ -156,7 +156,19 @@
     tr.expanded-row {
       opacity: 1 !important;
       cursor: default;
-      background: #fafafa;
+      background: #fffbeb !important;
+      animation: none !important;
+      transform: none !important;
+      
+      &:hover {
+        background: #fffbeb !important;
+      }
+      
+      td {
+        opacity: 1 !important;
+        visibility: visible !important;
+        display: table-cell !important;
+      }
     }
   }
 }

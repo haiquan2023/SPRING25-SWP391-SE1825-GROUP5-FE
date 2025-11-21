@@ -80,7 +80,58 @@
   }
 }
 
-/* Scoped styles for Manager pages */
-.manager-page {
-  /* Placeholder for future manager-specific responsive rules */
+/* Scoped styles for Manager pages - removed empty ruleset */
+
+/* Manager Header Avatar - Override all global CSS */
+.manager-header-avatar {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  max-height: 32px !important;
+  background: #FFD875 !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: white !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  flex-shrink: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  box-sizing: border-box !important;
+  line-height: 1 !important;
+  overflow: hidden !important;
+  
+  // Override button global styles
+  &:hover {
+    border-color: transparent !important;
+  }
+  
+  &:focus,
+  &:focus-visible {
+    outline: none !important;
+  }
+}
+
+/* Manager Header User Menu */
+.manager-user-menu {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 12px !important;
+  background: #FFF8E5 !important;
+  border-radius: 8px !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  border: none !important;
+  outline: none !important;
+  
+  &:hover {
+    background: #FFE8B3 !important;
+  }
 }

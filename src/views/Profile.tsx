@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { getCurrentUser, syncFromLocalStorage } from '@/store/authSlice'
 import { AuthService, BookingService } from '@/services'
@@ -80,12 +80,34 @@ export default function Profile() {
   const dispatch = useAppDispatch()
   const auth = useAppSelector(state => state.auth)
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
   const [coverUrl, setCoverUrl] = useState<string>('')
   const [avatarUrl, setAvatarUrl] = useState<string>('')
   const coverInputRef = useRef<HTMLInputElement>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const [activeTab, setActiveTab] = useState<ProfileTabKey>('info')
+
+  // Redirect staff roles to their dashboard - Profile is for customers only
+  useEffect(() => {
+    const userRole = auth.user?.role?.toLowerCase()
+    if (userRole && userRole !== 'customer') {
+      switch (userRole) {
+        case 'admin':
+          navigate('/admin', { replace: true })
+          break
+        case 'staff':
+          navigate('/staff', { replace: true })
+          break
+        case 'manager':
+          navigate('/manager', { replace: true })
+          break
+        case 'technician':
+          navigate('/technician', { replace: true })
+          break
+      }
+    }
+  }, [auth.user?.role, navigate])
 
   // Cover and avatar handlers
   const handleSelectCover = () => coverInputRef.current?.click()

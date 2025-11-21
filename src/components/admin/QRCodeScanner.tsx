@@ -63,7 +63,6 @@ const QRCodeScanner: React.FC<QRCodeScannerProps> = ({
     } catch (err: any) {
       setError('Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập.')
       setScanning(false)
-      console.error('Camera error:', err)
     }
   }
 

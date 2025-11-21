@@ -113,7 +113,7 @@ export default function ProfileNav({ active, onChange }: ProfileNavProps) {
                   borderRadius: '10px',
                   padding: '2px 6px',
                   fontSize: '11px',
-                  fontWeight: 600,
+                  fontWeight: 300,
                   minWidth: '18px',
                   textAlign: 'center',
                   lineHeight: '14px',

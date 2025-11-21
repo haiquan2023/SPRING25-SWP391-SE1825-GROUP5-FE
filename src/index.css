@@ -44,6 +44,7 @@ button {
   background-color: #1a1a1a;
   cursor: pointer;
   transition: border-color 0.25s;
+  color: inherit; /* Allow button to inherit color from inline styles */
 }
 button:hover {
   border-color: #646cff;
@@ -180,3 +181,81 @@ aside::-webkit-scrollbar-thumb:hover,
 article::-webkit-scrollbar-thumb:hover {
   background: #2e7d32 !important;
 }
+
+/* ========================================
+   FIX: Dropdown Select Text Color Issue
+   ======================================== */
+
+/* Force all select elements to have black text */
+select {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Force all option elements to have black text */
+select option {
+  color: #111827 !important;
+  background-color: #ffffff !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Force selected/checked option to have black text */
+select option:checked,
+select option[selected] {
+  color: #111827 !important;
+  background-color: #e5e7eb !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Force hover state */
+select option:hover {
+  color: #111827 !important;
+  background-color: #f3f4f6 !important;
+}
+
+/* Force focus state */
+select:focus option:checked {
+  color: #111827 !important;
+  background-color: #e5e7eb !important;
+}
+
+/* Placeholder option (empty value) */
+select option[value=""],
+select option:first-child {
+  color: #6b7280 !important;
+}
+
+/* Override any webkit/browser defaults */
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active {
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Fix for specific dropdown that's having issues */
+.technician-select,
+.technician-select option {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Fix for custom dropdown components */
+div[style*="cursor: pointer"] {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+div[style*="cursor: pointer"] * {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Force text to be visible in custom dropdowns */
+button[type="button"] span {
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: inherit !important;
+}
+
+/* END FIX */

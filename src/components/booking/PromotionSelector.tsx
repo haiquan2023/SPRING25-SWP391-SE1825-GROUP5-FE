@@ -135,10 +135,39 @@ const PromotionSelector: React.FC<PromotionSelectorProps> = ({
 
     try {
       // Tìm promotion từ danh sách đã lưu
-      const promotion = availablePromotions.find(p => p.code.toUpperCase() === promoCode.trim().toUpperCase())
+      let promotion = availablePromotions.find(p => p.code.toUpperCase() === promoCode.trim().toUpperCase())
+      
+      // Nếu không tìm thấy trong danh sách đã lưu, thử lưu promotion trước (nếu user đã đăng nhập)
+      if (!promotion && auth.user && auth.token) {
+        try {
+          // Tự động lưu promotion trước
+          await PromotionBookingService.saveCustomerPromotion(promoCode.trim())
+          // Reload danh sách promotions đã lưu
+          const savedPromotions = await PromotionBookingService.getSavedPromotions()
+          const mappedPromotions = savedPromotions
+            .map(mapSavedPromotionToPromotion)
+            .filter((p: Promotion) => {
+              const isActive = p.isActive && !p.isExpired && !p.isUsageLimitReached
+              const meetsMinOrder = !p.minOrderAmount || p.minOrderAmount <= orderAmount
+              const now = new Date()
+              const startDate = new Date(p.startDate)
+              const endDate = p.endDate ? new Date(p.endDate) : null
+              const isInValidPeriod = now >= startDate && (!endDate || now <= endDate)
+              return isActive && meetsMinOrder && isInValidPeriod
+            })
+          setAvailablePromotions(mappedPromotions)
+          // Tìm lại promotion sau khi đã lưu
+          promotion = mappedPromotions.find(p => p.code.toUpperCase() === promoCode.trim().toUpperCase())
+        } catch (saveError: any) {
+          // Nếu lưu thất bại, có thể promotion không hợp lệ hoặc đã hết hạn
+          setError(saveError.message || 'Mã khuyến mãi không hợp lệ hoặc không thể lưu')
+          setLoading(false)
+          return
+        }
+      }
       
       if (!promotion) {
-        setError('Mã khuyến mãi không hợp lệ hoặc không có trong danh sách đã lưu')
+        setError('Mã khuyến mãi không hợp lệ hoặc không có trong danh sách đã lưu. Vui lòng đăng nhập để sử dụng mã khuyến mãi.')
         setLoading(false)
         return
       }
@@ -160,7 +189,7 @@ const PromotionSelector: React.FC<PromotionSelectorProps> = ({
       // Tính discount amount từ promotion info
       const discountAmount = calculateDiscountAmount(promotion, orderAmount)
       
-      // Áp dụng promotion
+      // Áp dụng promotion (chỉ lưu vào state, sẽ apply vào booking khi submit)
       onPromotionApplied(promotion, discountAmount)
       setSuccess(`Áp dụng mã khuyến mãi thành công! Giảm ${formatPrice(discountAmount)}`)
       setPromoCode('')
