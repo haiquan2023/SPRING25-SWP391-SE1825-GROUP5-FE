@@ -53,6 +53,10 @@ export interface ChatConversation {
   isArchived: boolean
   createdAt: string
   updatedAt: string
+  customerName?: string
+  staffName?: string
+  centerId?: number
+  centerName?: string
 }
 
 export interface ChatSettings {

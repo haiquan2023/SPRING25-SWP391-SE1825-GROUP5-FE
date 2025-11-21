@@ -13,7 +13,6 @@ export default function Services() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [sortBy, setSortBy] = useState('name')
-  const [activeTab, setActiveTab] = useState<'services' | 'packages'>('services')
   const [selectedService, setSelectedService] = useState<Service | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
 
@@ -66,22 +65,6 @@ export default function Services() {
       }
     })
 
-  // Filter and sort packages
-  const filteredPackages = servicePackages
-    .filter(pkg => 
-      pkg.packageName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      pkg.serviceName.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    .sort((a, b) => {
-      switch (sortBy) {
-        case 'price':
-          return a.price - b.price
-        case 'name':
-          return a.packageName.localeCompare(b.packageName)
-        default:
-          return 0
-      }
-    })
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -121,36 +104,10 @@ export default function Services() {
               <Calendar className="btn-icon" />
               Đặt Lịch Ngay
             </button>
-            <button 
-              className="btn-outline text-color-white"
-              style={{ color: 'white' }}
-              onClick={() => navigate('/contact')}
-            >
-              Tư Vấn Miễn Phí
-            </button>
           </div>
         </div>
       </section>
 
-      {/* Tab Navigation */}
-      <section className="services-tabs">
-        <div className="tab-container">
-          <button 
-            className={`tab-button ${activeTab === 'services' ? 'active' : ''}`}
-            onClick={() => setActiveTab('services')}
-          >
-            <Wrench className="tab-icon" />
-            Dịch vụ
-          </button>
-          <button 
-            className={`tab-button ${activeTab === 'packages' ? 'active' : ''}`}
-            onClick={() => setActiveTab('packages')}
-          >
-            <Package className="tab-icon" />
-            Gói dịch vụ
-          </button>
-        </div>
-      </section>
 
       {/* Filter Section */}
       <section className="services-filter">
@@ -159,7 +116,7 @@ export default function Services() {
             <Search className="search-icon" />
             <input
               type="text"
-              placeholder={`Tìm kiếm ${activeTab === 'services' ? 'dịch vụ' : 'gói dịch vụ'}...`}
+              placeholder="Tìm kiếm dịch vụ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
@@ -196,14 +153,13 @@ export default function Services() {
               <div className="loading-spinner"></div>
               <p>Đang tải dữ liệu...</p>
             </div>
-          ) : activeTab === 'services' ? (
-            filteredServices.length === 0 ? (
-              <div className="empty-state">
-                <Wrench className="empty-icon" />
-                <h3>Không tìm thấy dịch vụ</h3>
-                <p>Hãy thử tìm kiếm với từ khóa khác</p>
-              </div>
-            ) : (
+          ) : filteredServices.length === 0 ? (
+            <div className="empty-state">
+              <Wrench className="empty-icon" />
+              <h3>Không tìm thấy dịch vụ</h3>
+              <p>Hãy thử tìm kiếm với từ khóa khác</p>
+            </div>
+          ) : (
               <div className="services-grid">
                 {filteredServices.map((service) => (
                   <div key={service.id} className="service-card">
@@ -246,68 +202,7 @@ export default function Services() {
                   </div>
                 ))}
               </div>
-            )
-          ) : (
-            filteredPackages.length === 0 ? (
-              <div className="empty-state">
-                <Package className="empty-icon" />
-                <h3>Không tìm thấy gói dịch vụ</h3>
-                <p>Hãy thử tìm kiếm với từ khóa khác</p>
-              </div>
-            ) : (
-              <div className="services-grid">
-                {filteredPackages.map((pkg) => (
-                <div key={pkg.packageId} className="service-card">
-                  <div className="card-header">
-                    <div className="service-badge">
-                      <Star className="badge-icon" />
-                      <span>Phổ biến</span>
-                    </div>
-                    <div className="service-category">{pkg.serviceName}</div>
-                  </div>
-                  
-                    <div className="card-content">
-                    <h3 className="package-name">{pkg.packageName}</h3>
-                    <p className="package-description">
-                      {pkg.description || `Gói dịch vụ ${pkg.serviceName} với ${pkg.totalCredits} lần sử dụng`}
-                    </p>
-                    
-                    <div className="package-features">
-                      <div className="feature-item">
-                        <Package className="feature-icon" />
-                        <span>{pkg.totalCredits} lần sử dụng</span>
-                      </div>
-                    </div>
-
-                    <div className="package-pricing">
-                      <div className="price-container">
-                        <span className="price">{formatPrice(pkg.price)}</span>
-                        {pkg.discountPercent && pkg.discountPercent > 0 && (
-                          <span className="discount">-{pkg.discountPercent}%</span>
-                        )}
-                      </div>
-                      {pkg.validFrom && pkg.validTo && (
-                        <div className="validity">
-                          Áp dụng: {new Date(pkg.validFrom).toLocaleDateString('vi-VN')} - {new Date(pkg.validTo).toLocaleDateString('vi-VN')}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="card-actions">
-                    <button 
-                      className="btn-primary btn-full"
-                      onClick={() => navigate('/booking', { state: { packageId: pkg.packageId } })}
-                    >
-                      Chọn Gói
-                      <ArrowRight className="btn-icon" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
-        )}
+          )}
         </div>
       </section>
 

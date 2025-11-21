@@ -4,6 +4,7 @@ import logoImage from '@/assets/images/photo-1-1638274363739461323011-1638276946
 import './SavartHomepage.scss'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAppSelector } from '@/store/hooks'
+import { CenterService } from '@/services'
 
 export default function SavartHomepage() {
   const [, setCurrentSlide] = useState(0)
@@ -52,31 +53,33 @@ export default function SavartHomepage() {
 
   // Load showcase data from API when logged in (to respect Authorization on BE)
   useEffect(() => {
-    const token = (user as any)?.token || (localStorage.getItem('token') ?? '')
-    if (!token) {
-      setFeaturedServices([])
-      setTopCenters([])
-      return
+    const loadHomeData = async () => {
+      setLoadingHomeData(true)
+      try {
+        // Load centers using public API
+        const centersResponse = await CenterService.getActiveCenters({ pageSize: 3 })
+        const centers = centersResponse.centers || []
+        
+        // Map to expected format
+        const mappedCenters = centers.map(center => ({
+          id: center.centerId,
+          name: center.centerName,
+          address: center.address
+        }))
+        
+        setTopCenters(mappedCenters)
+        setFeaturedServices([]) // Remove services for now since it needs admin API
+      } catch (error) {
+        console.error('Error loading homepage data:', error)
+        setTopCenters([])
+        setFeaturedServices([])
+      } finally {
+        setLoadingHomeData(false)
+      }
     }
 
-    const API_BASE = (import.meta as any)?.env?.VITE_API_BASE_URL || '/api'
-    setLoadingHomeData(true)
-    Promise.all([
-      fetch(`${API_BASE}/service?pageNumber=1&pageSize=6`, { headers: { Authorization: `Bearer ${token}` }})
-        .then(r => r.ok ? r.json() : Promise.reject(r))
-        .then(json => Array.isArray(json?.data?.items) ? json.data.items : [] )
-        .catch(() => []),
-      fetch(`${API_BASE}/center?pageNumber=1&pageSize=3`, { headers: { Authorization: `Bearer ${token}` }})
-        .then(r => r.ok ? r.json() : Promise.reject(r))
-        .then(json => Array.isArray(json?.data?.items) ? json.data.items : [] )
-        .catch(() => [])
-    ])
-    .then(([services, centers]) => {
-      setFeaturedServices(services)
-      setTopCenters(centers)
-    })
-    .finally(() => setLoadingHomeData(false))
-  }, [user])
+    loadHomeData()
+  }, [])
 
   return (
     <div className="savart-homepage" style={{ fontFamily: 'Montserrat, sans-serif', margin: 0, padding: 0, background: '#ffffff' }}>
@@ -112,9 +115,6 @@ export default function SavartHomepage() {
                     </Link>
                     <Link to="/services" className="btn-secondary" style={{ textDecoration: 'none', padding: '1rem 1.5rem', borderRadius: 12, fontWeight: 600 }}>
                       Xem Dịch Vụ
-                    </Link>
-                    <Link to="/about" className="about-link" style={{ textDecoration: 'none', alignSelf: 'center', fontWeight: 600, padding: '0.5rem 0.75rem' }}>
-                      Tìm hiểu về chúng tôi →
                     </Link>
                   </div>
                 </div>
@@ -346,9 +346,6 @@ export default function SavartHomepage() {
                   <Link to="/booking" className="btn-primary" style={{ textDecoration: 'none', padding: '1.2rem 3rem', borderRadius: 50, fontSize: '1.2rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', position: 'relative', overflow: 'hidden' }}>
                     Đặt Lịch Bảo Dưỡng
                   </Link>
-                  <button className="btn-secondary" style={{ padding: '1rem 2.5rem', borderRadius: 50, fontSize: '1.1rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.3s ease', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    Xem Demo
-                  </button>
                 </div>
               </div>
             </div>

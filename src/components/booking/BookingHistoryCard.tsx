@@ -39,6 +39,27 @@ interface BookingHistoryCardProps {
     hasFeedback?: boolean
     feedback?: any
     createdAt?: string
+    costBreakdown?: {
+      servicePrice: number
+      partsAmount: number
+      packageDiscountAmount: number
+      promotionDiscountAmount: number
+      totalAmount: number
+    }
+    partsUsed?: Array<{
+      partId: number
+      partName: string
+      quantityUsed: number
+      unitPrice: number
+      totalPrice: number
+      status: string
+    }>
+    promotionsApplied?: Array<{
+      code: string
+      description: string
+      discountAmount: number
+      status: string
+    }>
   }
   onFeedback?: (bookingId: number, feedback: FeedbackData) => Promise<void> | void
   onEditFeedback?: (bookingId: number, feedback: FeedbackData) => Promise<void> | void
@@ -56,13 +77,14 @@ export default function BookingHistoryCard({
   onFeedback, 
   onEditFeedback,
   onPayment,
-  isProcessingPayment = false,
-  isCancelling = false,
   onCancel,
+  isCancelling = false,
+  isProcessingPayment = false,
   isNewest = false,
   isExpanded = false,
   onToggle
 }: BookingHistoryCardProps) {
+  
   const [showFeedbackModal, setShowFeedbackModal] = useState(false)
   const [internalExpanded, setInternalExpanded] = useState(isExpanded)
   
@@ -295,8 +317,96 @@ export default function BookingHistoryCard({
               </div>
             </div>
 
-            {/* Cost Info - Only show if we have valid cost data */}
-            {(booking.actualCost || (booking.estimatedCost && booking.estimatedCost > 0)) && (
+            {/* Cost Info - Chi tiết breakdown */}
+            {booking.costBreakdown && (
+              <div className="booking-cost-info">
+                <h5 className="detail-section-title">Chi tiết chi phí</h5>
+                
+                <div className="cost-breakdown">
+                  <div className="cost-row">
+                    <span className="cost-label">Dịch vụ:</span>
+                    <span className="cost-value">{booking.costBreakdown.servicePrice.toLocaleString('vi-VN')} VNĐ</span>
+                  </div>
+                  
+                  {booking.costBreakdown.partsAmount > 0 && (
+                    <div className="cost-row">
+                      <span className="cost-label">Phụ tùng phát sinh:</span>
+                      <span className="cost-value">{booking.costBreakdown.partsAmount.toLocaleString('vi-VN')} VNĐ</span>
+                    </div>
+                  )}
+                  
+                  {booking.costBreakdown.packageDiscountAmount > 0 && (
+                    <div className="cost-row discount">
+                      <span className="cost-label">Giảm giá gói:</span>
+                      <span className="cost-value">-{booking.costBreakdown.packageDiscountAmount.toLocaleString('vi-VN')} VNĐ</span>
+                    </div>
+                  )}
+                  
+                  {booking.costBreakdown.promotionDiscountAmount > 0 && (
+                    <div className="cost-row discount">
+                      <span className="cost-label">Khuyến mãi:</span>
+                      <span className="cost-value">-{booking.costBreakdown.promotionDiscountAmount.toLocaleString('vi-VN')} VNĐ</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Parts Used - Hiển thị phụ tùng đã sử dụng */}
+            {booking.partsUsed && booking.partsUsed.length > 0 && (
+              <div className="booking-parts-info">
+                <h5 className="detail-section-title">Phụ tùng đã sử dụng</h5>
+                <div className="parts-list">
+                  {booking.partsUsed.map((part: any, index: number) => (
+                    <div key={index} className="part-item">
+                      <div className="part-info">
+                        <span className="part-name">{part.partName}</span>
+                        <span className="part-quantity">SL: {part.quantityUsed}</span>
+                      </div>
+                      <span className="part-price">{part.totalPrice.toLocaleString('vi-VN')} VNĐ</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Promotions Applied - Hiển thị mã khuyến mãi đã áp dụng */}
+            {booking.promotionsApplied && booking.promotionsApplied.length > 0 && (
+              <div className="booking-promotions-info">
+                <h5 className="detail-section-title">Mã khuyến mãi đã áp dụng</h5>
+                <div className="promotions-list">
+                  {booking.promotionsApplied.map((promo: any, index: number) => (
+                    <div key={index} className="promotion-item">
+                      <div className="promotion-info">
+                        <span className="promotion-code">{promo.code}</span>
+                        <span className="promotion-desc">{promo.description}</span>
+                      </div>
+                      <span className="promotion-discount">-{promo.discountAmount.toLocaleString('vi-VN')} VNĐ</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Total Amount - Tổng tiền cuối cùng */}
+            {booking.costBreakdown ? (
+              <div className="booking-total-info">
+                <div className="total-row">
+                  <span className="total-label">Tổng cộng:</span>
+                  <span className="total-value">{booking.costBreakdown.totalAmount.toLocaleString('vi-VN')} VNĐ</span>
+                </div>
+              </div>
+            ) : (
+              <div className="booking-total-info">
+                <div className="total-row">
+                  <span className="total-label">Tổng cộng:</span>
+                  <span className="total-value">{booking.actualCost?.toLocaleString('vi-VN') || '0'} VNĐ</span>
+                </div>
+              </div>
+            )}
+
+            {/* Fallback Cost Info - Only show if we don't have breakdown but have cost data */}
+            {!booking.costBreakdown && (booking.actualCost || (booking.estimatedCost && booking.estimatedCost > 0)) && (
               <div className="booking-cost-info">
                 <div className="cost-row">
                   <span className="cost-label">Chi phí:</span>

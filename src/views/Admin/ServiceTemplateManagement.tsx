@@ -346,21 +346,10 @@ export default function ServiceTemplateManagement() {
       setAddingRowTemplateId(templateId)
       const response = await ServiceChecklistTemplateService.addPartsBatch(templateId, partIds)
 
-      const successCount = response.results?.filter((r: any) => r.success).length || 0
-      const errorCount = response.results?.filter((r: any) => !r.success).length || 0
-
-      if (errorCount > 0) {
-        const errorMessages = response.results
-          ?.filter((r: any) => !r.success)
-          .map((r: any) => r.message || 'Lỗi không xác định')
-          .join(', ') || ''
-
-        toast.error(
-          `Đã thêm ${successCount}/${partIds.length} phụ tùng. ${errorCount} phụ tùng không thể thêm: ${errorMessages}`,
-          { duration: 5000 }
-        )
+      if (response.success) {
+        toast.success(response.message || `Đã thêm ${partIds.length} phụ tùng thành công`)
       } else {
-        toast.success(`Đã thêm ${partIds.length} phụ tùng thành công`)
+        toast.error(response.message || 'Có lỗi khi thêm phụ tùng')
       }
 
       const itemsResponse = await ServiceChecklistTemplateService.getTemplateItemsResponse(templateId)
@@ -398,18 +387,18 @@ export default function ServiceTemplateManagement() {
       setAddingParts(true)
       const response = await ServiceChecklistTemplateService.addPartsBatch(templateId, partIds)
 
-      if (response.errors && response.errors.length > 0) {
-        toast.error(`Đã thêm ${response.results.filter((r: any) => r.success).length}/${partIds.length} phụ tùng. Một số phụ tùng không thể thêm.`)
+      if (response.success) {
+        toast.success(response.message || `Đã thêm ${partIds.length} phụ tùng thành công`)
+        
+        // Refresh items
+        const itemsResponse = await ServiceChecklistTemplateService.getTemplateItemsResponse(templateId)
+        setTemplateItemsMap(prev => ({ ...prev, [templateId]: itemsResponse }))
+
+        setShowAddPartsModal(false)
+        setCurrentTemplateId(null)
       } else {
-        toast.success(`Đã thêm ${partIds.length} phụ tùng thành công`)
+        toast.error(response.message || 'Có lỗi khi thêm phụ tùng')
       }
-
-      // Refresh items
-      const itemsResponse = await ServiceChecklistTemplateService.getTemplateItemsResponse(templateId)
-      setTemplateItemsMap(prev => ({ ...prev, [templateId]: itemsResponse }))
-
-      setShowAddPartsModal(false)
-      setCurrentTemplateId(null)
     } catch (err: any) {
       toast.error('Không thể thêm phụ tùng: ' + (err.message || 'Unknown error'))
     } finally {
@@ -417,15 +406,15 @@ export default function ServiceTemplateManagement() {
     }
   }
 
-  // Handler for removing parts batch
-  const handleRemovePartsBatch = (templateId: number, partIds: number[]) => {
-    if (partIds.length === 0) {
-      toast.error('Vui lòng chọn ít nhất một phụ tùng để xóa')
+  // Handler for removing category items batch
+  const handleRemovePartsBatch = (templateId: number, categoryIds: number[]) => {
+    if (categoryIds.length === 0) {
+      toast.error('Vui lòng chọn ít nhất một mục để xóa')
       return
     }
 
     setTemplateIdForDeleteParts(templateId)
-    setPartsToDelete(partIds)
+    setPartsToDelete(categoryIds)
     setShowDeletePartsModal(true)
     }
 
@@ -436,10 +425,10 @@ export default function ServiceTemplateManagement() {
       setRemovingParts(prev => ({ ...prev, [templateIdForDeleteParts]: true }))
       const response = await ServiceChecklistTemplateService.removePartsBatch(templateIdForDeleteParts, partsToDelete)
 
-      if (response.errors && response.errors.length > 0) {
-        toast.error(`Đã xóa ${response.results.filter((r: any) => r.success).length}/${partsToDelete.length} phụ tùng. Một số phụ tùng không thể xóa.`)
+      if (response.success) {
+        toast.success(response.message || `Đã xóa ${partsToDelete.length} mục thành công`)
       } else {
-        toast.success(`Đã xóa ${partsToDelete.length} phụ tùng thành công`)
+        toast.error(response.message || 'Có lỗi khi xóa')
       }
 
       // Refresh items

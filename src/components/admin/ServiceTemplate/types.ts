@@ -37,10 +37,10 @@ export interface TemplateItemsTableProps {
   addingRow: boolean
   searchPartsTerm: string
   selectedPartsForRow: Set<number>
-  onTogglePartSelection: (templateId: number, partId: number) => void
+  onTogglePartSelection: (templateId: number, categoryId: number) => void
   onSelectAllParts: (templateId: number) => void
   onClearPartSelection: (templateId: number) => void
-  onRemovePartsBatch: (templateId: number, partIds: number[]) => void
+  onRemovePartsBatch: (templateId: number, categoryIds: number[]) => void
   onToggleAddRow: (templateId: number) => void
   onSearchChange: (templateId: number, term: string) => void
   onTogglePartForRow: (templateId: number, partId: number) => void

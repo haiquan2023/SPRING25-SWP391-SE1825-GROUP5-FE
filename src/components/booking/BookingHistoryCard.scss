@@ -232,25 +232,178 @@
   .booking-cost-info {
     margin-bottom: 16px;
 
-    .cost-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px;
-      background-color: #f0f9ff;
-      border-radius: 8px;
-      border-left: 4px solid #3b82f6;
+    .detail-section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #374151;
+      margin: 0 0 12px 0;
+    }
 
-      .cost-label {
-        font-size: 14px;
-        color: #6b7280;
-        font-weight: 500;
+    .cost-breakdown {
+      .cost-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        margin-bottom: 4px;
+        background-color: #f9fafb;
+        border-radius: 6px;
+
+        &.discount {
+          background-color: #f0fdf4;
+          border-left: 3px solid #22c55e;
+          
+          .cost-value {
+            color: #16a34a;
+          }
+        }
+
+        &.total {
+          background-color: #eff6ff;
+          border: 2px solid #3b82f6;
+          font-weight: 600;
+          margin-top: 8px;
+          
+          .cost-label, .cost-value {
+            font-weight: 700;
+            color: #1e40af;
+          }
+        }
+
+        .cost-label {
+          font-size: 14px;
+          color: #6b7280;
+          font-weight: 500;
+        }
+
+        .cost-value {
+          font-size: 14px;
+          color: #1f2937;
+          font-weight: 600;
+        }
+      }
+    }
+  }
+
+  .booking-parts-info {
+    margin-bottom: 16px;
+
+    .detail-section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #374151;
+      margin: 0 0 12px 0;
+    }
+
+    .parts-list {
+      .part-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        background-color: #fef7ff;
+        border-radius: 6px;
+        border-left: 3px solid #a855f7;
+
+        .part-info {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+
+          .part-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1f2937;
+          }
+
+          .part-quantity {
+            font-size: 12px;
+            color: #6b7280;
+          }
+        }
+
+        .part-price {
+          font-size: 14px;
+          font-weight: 600;
+          color: #7c3aed;
+        }
+      }
+    }
+  }
+
+  .booking-promotions-info {
+    margin-bottom: 16px;
+
+    .detail-section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #374151;
+      margin: 0 0 12px 0;
+    }
+
+    .promotions-list {
+      .promotion-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        background-color: #f0fdf4;
+        border-radius: 6px;
+        border-left: 3px solid #22c55e;
+
+        .promotion-info {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+
+          .promotion-code {
+            font-size: 14px;
+            font-weight: 600;
+            color: #16a34a;
+          }
+
+          .promotion-desc {
+            font-size: 12px;
+            color: #6b7280;
+          }
+        }
+
+        .promotion-discount {
+          font-size: 14px;
+          font-weight: 600;
+          color: #16a34a;
+        }
+      }
+    }
+  }
+
+  .booking-total-info {
+    margin-top: 16px !important;
+    margin-bottom: 16px !important;
+    padding: 16px !important;
+    background: linear-gradient(135deg, #eff6ff, #dbeafe) !important;
+    border: 2px solid #3b82f6 !important;
+    border-radius: 8px !important;
+    display: block !important;
+    width: 100% !important;
+
+    .total-row {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+
+      .total-label {
+        font-size: 18px !important;
+        font-weight: 700 !important;
+        color: #1e40af !important;
       }
 
-      .cost-value {
-        font-size: 16px;
-        color: #1f2937;
-        font-weight: 600;
+      .total-value {
+        font-size: 20px !important;
+        font-weight: 800 !important;
+        color: #1e40af !important;
       }
     }
   }

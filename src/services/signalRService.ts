@@ -7,6 +7,10 @@ class SignalRService {
   private reconnectAttempts = 0
   private maxReconnectAttempts = 5
   private reconnectInterval = 5000
+  
+  // Duplicate message prevention
+  private receivedMessageIds = new Set<string>()
+  private readonly MESSAGE_CACHE_DURATION = 300000 // 5 minutes
 
   // Event handlers
   private onMessageReceived?: (messageData: any) => void
@@ -86,6 +90,23 @@ class SignalRService {
 
     // Chat events
     this.connection.on('ReceiveMessage', (messageData: any) => {
+      // Extract message ID for duplicate detection
+      const messageId = String(messageData?.messageId || messageData?.MessageId || messageData?.id || '')
+      
+      // Skip if no message ID or already received
+      if (!messageId || this.receivedMessageIds.has(messageId)) {
+        console.log('🚫 Duplicate message blocked:', messageId)
+        return
+      }
+      
+      // Add to cache
+      this.receivedMessageIds.add(messageId)
+      
+      // Auto-cleanup cache after duration to prevent memory leak
+      setTimeout(() => {
+        this.receivedMessageIds.delete(messageId)
+      }, this.MESSAGE_CACHE_DURATION)
+      
       // Backend sends object with PascalCase, pass raw data to handler for transformation
       this.onMessageReceived?.(messageData)
     })
@@ -396,13 +417,30 @@ class SignalRService {
     this.onMessageRead = handler
   }
 
-  // Getters
-  getConnectionStatus(): boolean {
-    return this.isConnected
+  // Cleanup all event handlers to prevent memory leaks
+  clearEventHandlers() {
+    this.onMessageReceived = undefined
+    this.onTypingStarted = undefined
+    this.onTypingStopped = undefined
+    this.onUserJoined = undefined
+    this.onUserLeft = undefined
+    this.onConnectionStatusChanged = undefined
+    this.onNewConversation = undefined
+    this.onCenterReassigned = undefined
+    this.onMessageRead = undefined
   }
 
-  getConnectionState(): signalR.HubConnectionState | undefined {
-    return this.connection?.state
+  // Clear message cache
+  clearMessageCache() {
+    this.receivedMessageIds.clear()
+  }
+
+  getConnectionState(): signalR.HubConnectionState | null {
+    return this.connection?.state || null
+  }
+
+  getIsConnected(): boolean {
+    return this.isConnected
   }
 }
 

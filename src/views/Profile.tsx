@@ -43,7 +43,7 @@ import {
 import { FeedbackCard } from '@/components/feedback'
 import { BookingData } from '@/services/feedbackService'
 import { FeedbackData } from '@/components/feedback'
-import BookingHistoryCard from '@/components/booking/BookingHistoryCard'
+import BookingHistoryCard from '../components/booking/BookingHistoryCard'
 import { feedbackService } from '@/services/feedbackService'
 import { CustomerService } from '@/services/customerService'
 import api from '@/services/api'
@@ -388,42 +388,17 @@ export default function Profile() {
         bookings = (resp as any).data.bookings
         pagination = (resp as any).data.pagination
       } else {
-
         setBookingHistory([])
         return
       }
 
-      // Load feedback for COMPLETED bookings
-      const bookingsWithFeedback = await Promise.all(
-        bookings.map(async (booking: any) => {
-          if (booking.status === 'COMPLETED') {
-            try {
-              const feedback = await feedbackService.getFeedback(booking.bookingId.toString())
-
-              return {
-                ...booking,
-                feedback: feedback,
-                hasFeedback: !!feedback,
-                feedbackId: (feedback as any)?.feedbackId || null
-              }
-            } catch (error) {
-              return {
-                ...booking,
-                feedback: null,
-                hasFeedback: false,
-                feedbackId: null
-              }
-            }
-          } else {
-            return {
-              ...booking,
-              feedback: null,
-              hasFeedback: false,
-              feedbackId: null
-            }
-          }
-        })
-      )
+      // Skip feedback loading for now to fix display issue
+      const bookingsWithFeedback = bookings.map((booking: any) => ({
+        ...booking,
+        feedback: null,
+        hasFeedback: false,
+        feedbackId: null
+      }))
 
       setBookingHistory(bookingsWithFeedback)
       setBookingHistoryTotalPages(pagination?.totalPages || Math.max(1, Math.ceil(bookingsWithFeedback.length / HISTORY_PAGE_SIZE)))
@@ -761,6 +736,7 @@ export default function Profile() {
                     <h3 className="card-title">Lịch sử dịch vụ</h3>
                 </div>
                   <div className="card-body">
+                    
                     {isLoadingBookingHistory ? (
                       <div className="loading-state">
                         <div className="loading-spinner-large"></div>

@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import { feedbackService } from '@/services/feedbackService'
 import api from '@/services/api'
 import { useAppSelector } from '@/store/hooks'
-import { Star, MessageSquare, QrCode } from 'lucide-react'
+import { Star, MessageSquare, QrCode, CheckCircle, XCircle, AlertCircle, Wrench } from 'lucide-react'
 import QRCode from 'qrcode'
 import BookingQRCode from '@/components/booking/BookingQRCode'
 import UsePurchasedPartsPanel from '@/components/booking/UsePurchasedPartsPanel'
@@ -112,6 +112,35 @@ export default function BookingHistoryCard({
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('')
   const [showQRTooltip, setShowQRTooltip] = useState(false)
   const user = useAppSelector((state) => state.auth.user)
+  const [maintenanceChecklist, setMaintenanceChecklist] = useState<any>(null)
+
+  // Helper function cho result badges
+  const getResultBadge = (result: string) => {
+    const resultLower = result?.toLowerCase() || '';
+    
+    if (resultLower === 'pass' || resultLower === 'đạt') {
+      return {
+        icon: <CheckCircle size={16} />,
+        color: '#22C55E',
+        bg: '#F0FDF4',
+        label: 'Đạt'
+      };
+    } else if (resultLower === 'fail' || resultLower === 'không đạt') {
+      return {
+        icon: <XCircle size={16} />,
+        color: '#EF4444',
+        bg: '#FEE2E2',
+        label: 'Không đạt'
+      };
+    } else {
+      return {
+        icon: <AlertCircle size={16} />,
+        color: '#F59E0B',
+        bg: '#FEF3C7',
+        label: 'N/A'
+      };
+    }
+  };
 
   // Tính tổng tiền phụ tùng - chỉ tính những phụ tùng đã được approve (status = CONSUMED)
   const totalPartsCost = useMemo(() => {
@@ -120,12 +149,26 @@ export default function BookingHistoryCard({
       .reduce((sum, p) => sum + (p.unitPrice || 0) * (p.quantityUsed || 0), 0)
   }, [parts])
 
-  // Load parts when expanded
+  // Load parts and maintenance checklist when expanded
   useEffect(() => {
     if (isExpanded && booking.bookingId) {
       loadParts()
+      loadMaintenanceChecklist()
     }
   }, [isExpanded, booking.bookingId])
+
+  const loadMaintenanceChecklist = async () => {
+    try {
+      const response = await BookingService.getBookingDetail(booking.bookingId)
+      if (response.success && response.data) {
+        setBookingDetail(response.data)
+        setMaintenanceChecklist(response.data.maintenanceChecklist || null)
+      }
+    } catch (error) {
+      console.error('Error loading maintenance checklist:', error)
+      setMaintenanceChecklist(null)
+    }
+  }
 
   // Generate QR code only for CONFIRMED bookings
   useEffect(() => {
@@ -591,15 +634,84 @@ export default function BookingHistoryCard({
           }}
         >
           <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+            display: 'flex',
+            flexDirection: 'column',
             gap: '20px'
           }}>
+
+            {/* Cost Breakdown - Chi tiết chi phí */}
+            {booking.costBreakdown && (
+              <div style={{
+                padding: '12px',
+                backgroundColor: '#ffffff',
+                borderRadius: '6px',
+                border: '1px solid #e5e7eb'
+              }}>
+                <h5 style={{
+                  fontSize: '14px',
+                  fontWeight: '400',
+                  color: '#374151',
+                  margin: '0 0 8px 0'
+                }}>Chi tiết chi phí</h5>
+                
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '6px 8px',
+                    backgroundColor: '#f9fafb',
+                    borderRadius: '4px'
+                  }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '13px', color: '#6b7280', fontWeight: '400' }}>Dịch vụ:</span>
+                      <span style={{ fontSize: '12px', color: '#9ca3af', fontWeight: '400' }}>{booking.serviceName}</span>
+                    </div>
+                    <span style={{ fontSize: '13px', color: '#1f2937', fontWeight: '400' }}>
+                      {booking.costBreakdown.servicePrice.toLocaleString('vi-VN')} VNĐ
+                    </span>
+                  </div>
+                  
+                  {booking.costBreakdown.packageDiscountAmount > 0 && (
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '6px 8px',
+                      backgroundColor: '#f0fdf4',
+                      borderRadius: '4px'
+                    }}>
+                      <span style={{ fontSize: '13px', color: '#6b7280', fontWeight: '400' }}>Giảm giá gói:</span>
+                      <span style={{ fontSize: '13px', color: '#16a34a', fontWeight: '400' }}>
+                        -{booking.costBreakdown.packageDiscountAmount.toLocaleString('vi-VN')} VNĐ
+                      </span>
+                    </div>
+                  )}
+                  
+                  {booking.costBreakdown.promotionDiscountAmount > 0 && (
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '6px 8px',
+                      backgroundColor: '#f0fdf4',
+                      borderRadius: '4px'
+                    }}>
+                      <span style={{ fontSize: '13px', color: '#6b7280', fontWeight: '400' }}>Khuyến mãi:</span>
+                      <span style={{ fontSize: '13px', color: '#16a34a', fontWeight: '400' }}>
+                        -{booking.costBreakdown.promotionDiscountAmount.toLocaleString('vi-VN')} VNĐ
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
 
 
             {/* Sử dụng phụ tùng đã mua (panel) - chỉ cho PENDING/CONFIRMED */}
             {(((booking.status || '').toUpperCase() === 'PENDING') || ((booking.status || '').toUpperCase() === 'CONFIRMED')) && (
-              <div style={{ gridColumn: '1 / -1' }}>
+              <div>
                 <UsePurchasedPartsPanel
                   bookingId={booking.bookingId}
                   // centerId có thể có trong bookingDetail nếu đã load; fallback undefined
@@ -612,17 +724,158 @@ export default function BookingHistoryCard({
               </div>
             )}
 
-
-
+            {/* Phụ tùng đã kiểm tra (Maintenance Checklist) */}
+            {maintenanceChecklist && maintenanceChecklist.items && maintenanceChecklist.items.length > 0 && (
+              <div style={{ width: '100%', marginTop: '20px' }}>
+                <p style={{
+                  fontSize: '14px',
+                  color: '#374151',
+                  margin: 0,
+                  marginBottom: '12px',
+                  fontWeight: '400'
+                }}>
+                  Phụ tùng đã kiểm tra
+                </p>
+                <div style={{
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  background: '#fff'
+                }}>
+                  <table style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    display: 'table',
+                    visibility: 'visible',
+                    opacity: 1
+                  }}>
+                    <thead style={{
+                      display: 'table-header-group',
+                      visibility: 'visible',
+                      opacity: 1
+                    }}>
+                      <tr style={{
+                        background: '#f9fafb',
+                        display: 'table-row',
+                        visibility: 'visible',
+                        opacity: 1
+                      }}>
+                        <th style={{
+                          padding: '12px',
+                          textAlign: 'left',
+                          fontSize: '12px',
+                          fontWeight: '400',
+                          color: '#6b7280',
+                          borderBottom: '1px solid #e5e7eb',
+                          display: 'table-cell',
+                          visibility: 'visible',
+                          opacity: 1
+                        }}>
+                          Tên phụ tùng
+                        </th>
+                        <th style={{
+                          padding: '12px',
+                          textAlign: 'center',
+                          fontSize: '12px',
+                          fontWeight: '400',
+                          color: '#6b7280',
+                          borderBottom: '1px solid #e5e7eb',
+                          width: '150px',
+                          display: 'table-cell',
+                          visibility: 'visible',
+                          opacity: 1
+                        }}>
+                          Kết quả
+                        </th>
+                        <th style={{
+                          padding: '12px',
+                          textAlign: 'left',
+                          fontSize: '12px',
+                          fontWeight: '400',
+                          color: '#6b7280',
+                          borderBottom: '1px solid #e5e7eb',
+                          display: 'table-cell',
+                          visibility: 'visible',
+                          opacity: 1
+                        }}>
+                          Ghi chú
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody style={{
+                      display: 'table-row-group',
+                      visibility: 'visible',
+                      opacity: 1
+                    }}>
+                      {maintenanceChecklist.items.map((item: any, index: number) => {
+                        const badge = getResultBadge(item.result);
+                        return (
+                          <tr key={item.resultId || index} style={{
+                            borderBottom: '1px solid #e5e7eb',
+                            display: 'table-row',
+                            visibility: 'visible',
+                            opacity: 1
+                          }}>
+                            <td style={{
+                              padding: '12px',
+                              fontSize: '14px',
+                              color: '#374151',
+                              display: 'table-cell',
+                              visibility: 'visible',
+                              opacity: 1
+                            }}>
+                              {item.partName}
+                            </td>
+                            <td style={{
+                              padding: '12px',
+                              textAlign: 'center',
+                              display: 'table-cell',
+                              visibility: 'visible',
+                              opacity: 1
+                            }}>
+                              <span style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '4px 10px',
+                                borderRadius: '6px',
+                                fontSize: '12px',
+                                fontWeight: '500',
+                                color: badge.color,
+                                background: badge.bg,
+                                border: `1px solid ${badge.color}`
+                              }}>
+                                {badge.icon}
+                                {badge.label}
+                              </span>
+                            </td>
+                            <td style={{
+                              padding: '12px',
+                              fontSize: '14px',
+                              color: '#6b7280',
+                              display: 'table-cell',
+                              visibility: 'visible',
+                              opacity: 1
+                            }}>
+                              {item.description || '-'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Phụ tùng phát sinh */}
-            <div style={{ marginTop: '16px' }}>
+            <div style={{ width: '100%', marginTop: '20px' }}>
               <p style={{
                 fontSize: '14px',
                 color: '#374151',
                 margin: 0,
                 marginBottom: '12px',
-                fontWeight: '600'
+                fontWeight: '400'
               }}>
                 Phụ tùng phát sinh
               </p>
@@ -643,12 +896,11 @@ export default function BookingHistoryCard({
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ background: '#f9fafb' }}>
-                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Tên phụ tùng</th>
-                        <th style={{ padding: '12px', textAlign: 'right', fontSize: '12px', fontWeight: '600', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Số lượng</th>
-                        <th style={{ padding: '12px', textAlign: 'right', fontSize: '12px', fontWeight: '600', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Đơn giá</th>
-                        <th style={{ padding: '12px', textAlign: 'right', fontSize: '12px', fontWeight: '600', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Thành tiền</th>
-                        <th style={{ padding: '12px', textAlign: 'center', fontSize: '12px', fontWeight: '600', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Trạng thái</th>
-                        <th style={{ padding: '12px', textAlign: 'center', fontSize: '12px', fontWeight: '600', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Hành động</th>
+                        <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '400', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Tên phụ tùng</th>
+                        <th style={{ padding: '12px', textAlign: 'right', fontSize: '12px', fontWeight: '400', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Số lượng</th>
+                        <th style={{ padding: '12px', textAlign: 'right', fontSize: '12px', fontWeight: '400', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Đơn giá</th>
+                        <th style={{ padding: '12px', textAlign: 'right', fontSize: '12px', fontWeight: '400', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Thành tiền</th>
+                        <th style={{ padding: '12px', textAlign: 'center', fontSize: '12px', fontWeight: '400', color: '#6b7280', borderBottom: '1px solid #e5e7eb' }}>Trạng thái</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -698,90 +950,6 @@ export default function BookingHistoryCard({
                               )
                             })()}
                           </td>
-                          <td style={{ padding: '12px', textAlign: 'center' }}>
-                            {(() => {
-                              const canApprove = part.status === 'PENDING_CUSTOMER_APPROVAL'
-                              const canReject = part.status === 'PENDING_CUSTOMER_APPROVAL' || part.status === 'DRAFT'
-                              const isProcessing = approvingPartId === part.workOrderPartId || rejectingPartId === part.workOrderPartId
-
-                              if (!canApprove && !canReject) {
-                                return null
-                              }
-
-                              return (
-                                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
-                                  {canApprove && (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        handleApprovePart(part.workOrderPartId)
-                                      }}
-                                      disabled={isProcessing}
-                                      style={{
-                                        padding: '6px 16px',
-                                        border: 'none',
-                                        borderRadius: '6px',
-                                        background: isProcessing ? '#f3f4f6' : '#FFD875',
-                                        color: '#111827',
-                                        fontSize: '13px',
-                                        fontWeight: '400',
-                                        cursor: isProcessing ? 'not-allowed' : 'pointer',
-                                        transition: 'all 0.2s ease'
-                                      }}
-                                      onMouseEnter={(e) => {
-                                        if (!isProcessing) {
-                                          e.currentTarget.style.background = '#FFE082'
-                                        }
-                                      }}
-                                      onMouseLeave={(e) => {
-                                        if (!isProcessing) {
-                                          e.currentTarget.style.background = '#FFD875'
-                                        }
-                                      }}
-                                    >
-                                      {approvingPartId === part.workOrderPartId ? 'Đang xử lý...' : 'Đồng ý'}
-                                    </button>
-                                  )}
-                                  {canReject && (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        if (confirm('Bạn có chắc chắn muốn từ chối phụ tùng này?')) {
-                                          handleRejectPart(part.workOrderPartId)
-                                        }
-                                      }}
-                                      disabled={isProcessing}
-                                      style={{
-                                        padding: '6px 16px',
-                                        border: '1px solid #EF4444',
-                                        borderRadius: '6px',
-                                        background: isProcessing ? '#f3f4f6' : '#FFFFFF',
-                                        color: isProcessing ? '#9ca3af' : '#EF4444',
-                                        fontSize: '13px',
-                                        fontWeight: '400',
-                                        cursor: isProcessing ? 'not-allowed' : 'pointer',
-                                        transition: 'all 0.2s ease'
-                                      }}
-                                      onMouseEnter={(e) => {
-                                        if (!isProcessing) {
-                                          e.currentTarget.style.background = '#FEE2E2'
-                                          e.currentTarget.style.borderColor = '#DC2626'
-                                        }
-                                      }}
-                                      onMouseLeave={(e) => {
-                                        if (!isProcessing) {
-                                          e.currentTarget.style.background = '#FFFFFF'
-                                          e.currentTarget.style.borderColor = '#EF4444'
-                                        }
-                                      }}
-                                    >
-                                      {rejectingPartId === part.workOrderPartId ? 'Đang xử lý...' : 'Từ chối'}
-                                    </button>
-                                  )}
-                                </div>
-                              )
-                            })()}
-                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -790,13 +958,91 @@ export default function BookingHistoryCard({
                         <tr style={{ background: '#f9fafb', borderTop: '2px solid #e5e7eb' }}>
                           <td colSpan={3} style={{ padding: '12px', textAlign: 'right', fontSize: '14px', fontWeight: 400, color: '#111827' }}>Tổng phụ tùng:</td>
                           <td style={{ padding: '12px', textAlign: 'right', fontSize: '14px', fontWeight: 400, color: '#111827' }}>{totalPartsCost.toLocaleString('vi-VN')} VNĐ</td>
-                          <td colSpan={2}></td>
+                          <td></td>
                         </tr>
                       </tfoot>
                     )}
                   </table>
                 </div>
               )}
+
+            {/* Promotions Applied - Hiển thị mã khuyến mãi đã áp dụng */}
+            <div style={{
+              padding: '16px',
+              backgroundColor: '#ffffff',
+              borderRadius: '8px',
+              border: '1px solid #e5e7eb',
+              marginTop: '20px'
+            }}>
+              <h5 style={{
+                fontSize: '16px',
+                fontWeight: '600',
+                color: '#374151',
+                margin: '0 0 12px 0'
+              }}>Mã khuyến mãi đã áp dụng</h5>
+              
+              {booking.promotionsApplied && booking.promotionsApplied.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {booking.promotionsApplied.map((promo: any, index: number) => (
+                    <div key={index} style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '10px 12px',
+                      backgroundColor: '#f0fdf4',
+                      borderRadius: '6px',
+                      borderLeft: '3px solid #22c55e'
+                    }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <span style={{ fontSize: '14px', fontWeight: '600', color: '#16a34a' }}>
+                          {promo.code}
+                        </span>
+                        <span style={{ fontSize: '12px', color: '#6b7280' }}>
+                          {promo.description}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '14px', fontWeight: '600', color: '#16a34a' }}>
+                        -{promo.discountAmount.toLocaleString('vi-VN')} VNĐ
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ padding: '20px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                  Không có khuyến mãi áp dụng
+                </div>
+              )}
+            </div>
+
+            {/* Total Amount - Tổng tiền cuối cùng */}
+            {booking.costBreakdown && (
+              <div style={{
+                padding: '8px 12px',
+                backgroundColor: '#f9fafb',
+                borderRadius: '4px',
+                border: '1px solid #e5e7eb',
+                marginTop: '20px'
+              }}>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center'
+                }}>
+                  <span style={{
+                    fontSize: '14px',
+                    fontWeight: '400',
+                    color: '#374151'
+                  }}>Tổng cộng:</span>
+                  <span style={{
+                    fontSize: '14px',
+                    fontWeight: '400',
+                    color: '#1f2937'
+                  }}>
+                    {booking.costBreakdown.totalAmount.toLocaleString('vi-VN')} VNĐ
+                  </span>
+                </div>
+              </div>
+            )}
             </div>
           </div>
         </div>

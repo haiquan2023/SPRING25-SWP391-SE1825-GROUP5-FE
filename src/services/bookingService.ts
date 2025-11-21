@@ -299,6 +299,29 @@ export interface CustomerBooking {
   createdAt: string
   actualCost?: number
   estimatedCost?: number
+  bookingCode?: string
+  technicianName?: string
+  costBreakdown?: {
+    servicePrice: number
+    partsAmount: number
+    packageDiscountAmount: number
+    promotionDiscountAmount: number
+    totalAmount: number
+  }
+  partsUsed?: Array<{
+    partId: number
+    partName: string
+    quantityUsed: number
+    unitPrice: number
+    totalPrice: number
+    status: string
+  }>
+  promotionsApplied?: Array<{
+    code: string
+    description: string
+    discountAmount: number
+    status: string
+  }>
 }
 
 export const BookingService = {

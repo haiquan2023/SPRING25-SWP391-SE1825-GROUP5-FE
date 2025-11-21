@@ -1,16 +1,18 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react'
 import { Minimize2, Maximize2, ChevronDown, X } from 'lucide-react'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
-import { setConversations, setActiveConversation, setMessages, addMessage, addTypingUser, removeTypingUser, addConversation, removeMessage, setReadReceipt, markMessagesAsRead, setContactMinimized } from '@/store/chatSlice'
+import { setConversations, setActiveConversation, setMessages, addMessage, prependMessages, addTypingUser, removeTypingUser, addConversation, removeMessage, setReadReceipt, markMessagesAsRead, setContactMinimized } from '@/store/chatSlice'
 import ConversationLayout from '@/components/chat/ConversationLayout'
 import NewMessageNotification from '@/components/chat/NewMessageNotification'
 import MessageList from '@/components/chat/MessageList'
 import MessageInput, { MessageInputRef } from '@/components/chat/MessageInput'
+import ConnectionStatus from '@/components/chat/ConnectionStatus'
 import { ChatService } from '@/services/chatService'
 import { CenterService, type Center } from '@/services/centerService'
 import signalRService from '@/services/signalRService'
 import type { ChatMessage, ChatConversation, ChatUser } from '@/types/chat'
 import { normalizeImageUrl } from '@/utils/imageUrl'
+import { playMessageSound, initAudioContext } from '@/utils/soundNotification'
 import { store } from '@/store'
 import './Contact.scss'
 
@@ -91,6 +93,9 @@ const ProtectedContact: React.FC = () => {
   useEffect(() => {
     loadConversations()
     setupSignalR()
+    
+    // Initialize audio context for sound notifications
+    initAudioContext()
 
     // Auto-load conversation when starting (don't auto-create)
     const initializeConversation = async () => {
@@ -112,13 +117,7 @@ const ProtectedContact: React.FC = () => {
     return () => {
       // Don't disconnect SignalR on unmount - let it stay connected for other components
       // Only cleanup handlers to prevent memory leaks
-      signalRService.setOnMessageReceived(undefined)
-      signalRService.setOnTypingStarted(undefined)
-      signalRService.setOnTypingStopped(undefined)
-      signalRService.setOnNewConversation(undefined)
-      signalRService.setOnCenterReassigned(undefined)
-      signalRService.setOnMessageRead(undefined)
-      signalRService.setOnConnectionStatusChanged(undefined)
+      signalRService.clearEventHandlers()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -383,6 +382,12 @@ const ProtectedContact: React.FC = () => {
           message,
           currentUserId
         }))
+
+        // Play sound notification if message is from someone else
+        const isOwnMessage = String(message.senderId) === String(currentUserId)
+        if (!isOwnMessage) {
+          playMessageSound()
+        }
       })
 
       signalRService.setOnConnectionStatusChanged((isConnected: boolean) => {
@@ -624,6 +629,7 @@ const ProtectedContact: React.FC = () => {
 
   return (
     <div className="contact-page contact-page--fullscreen">
+      <ConnectionStatus />
       {!hasConversation && (
         <div className="contact-page__staff-selection">
           <div className="staff-selection">
