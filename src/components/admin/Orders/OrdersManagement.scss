@@ -1,3 +1,100 @@
+// CSS cho OrderItemsTable component - Dùng class riêng để tránh conflict
+// Specificity cao nhất để override mọi CSS khác
+.order-items-wrapper {
+  // Reset mọi thừa kế có thể gây conflict
+  * {
+    box-sizing: border-box;
+  }
+
+  .orders-items-grid {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    // CRITICAL: Override tất cả CSS có thể đè màu chữ thead
+    thead {
+      tr {
+        background: #f9fafb !important;
+        
+        th {
+          background: #f9fafb !important;
+          color: #111111 !important;
+          font-weight: 600 !important;
+          padding: 12px 8px !important;
+          border: 1px solid #e5e7eb !important;
+          text-align: left !important;
+          font-size: 13px !important;
+          line-height: 1.5 !important;
+          vertical-align: middle !important;
+          opacity: 1 !important;
+          visibility: visible !important;
+          display: table-cell !important;
+
+          // Override mọi pseudo-elements
+          &::before, &::after {
+            display: none !important;
+          }
+
+          span {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            color: #111111 !important;
+            font-weight: 600 !important;
+            font-size: 13px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            text-indent: 0 !important;
+            letter-spacing: normal !important;
+            text-transform: none !important;
+            text-decoration: none !important;
+            text-shadow: none !important;
+            filter: none !important;
+            transform: none !important;
+            -webkit-text-fill-color: #111111 !important;
+            -webkit-text-stroke: 0 !important;
+          }
+        }
+      }
+    }
+
+    &.is-loading thead {
+      tr th span { 
+        color: #d1d5db !important;
+        -webkit-text-fill-color: #d1d5db !important;
+      }
+    }
+
+    tbody tr {
+      opacity: 1 !important;
+      background: #fff !important;
+      border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    tbody td {
+      color: #111111 !important;
+      font-size: 13px !important;
+      padding: 8px !important;
+      border: 1px solid #e5e7eb !important;
+      vertical-align: middle !important;
+    }
+
+    .skeleton-bar { height: 10px; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%); background-size: 400% 100%; animation: skeleton-loading 1.4s ease infinite; }
+    &:not(.is-loading) .skeleton-bar { display: none; }
+
+    .order-item-name { display: flex; align-items: center; gap: 8px; }
+    .order-item-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; background: #f3f4f6; border: 1px solid #e5e7eb; }
+    .order-item-text { display: flex; flex-direction: column; gap: 2px; }
+    .order-item-title { font-weight: 500; color: #111111 !important; }
+    .order-item-rating { font-size: 11px; color: #f59e0b; display: flex; align-items: center; gap: 4px; }
+    .order-item-number, .order-item-brand { font-size: 12px; color: #111111 !important; }
+    .order-item-center { font-weight: 600; color: #111111 !important; }
+  }
+}
+
+// Legacy CSS cho admin bookings (giữ lại cho tương thích)
 .admin-bookings, .admin-booking {
   .orders-items-grid {
     width: 100%;

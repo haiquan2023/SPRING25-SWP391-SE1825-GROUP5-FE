@@ -222,10 +222,11 @@ export default function TechnicianDashboard() {
           position: 'fixed',
           height: '100vh',
           zIndex: 1004,
-          top: 0
+          top: 0,
+          overflow: 'hidden'
         }}
       >
-        <div style={{ padding: '24px' }}>
+        <div style={{ padding: sidebarCollapsed ? '16px 8px' : '24px' }}>
           {/* Logo */}
           <div style={{
             display: 'flex',
@@ -272,7 +273,8 @@ export default function TechnicianDashboard() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '12px 16px',
+                    justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                    padding: sidebarCollapsed ? '12px 4px' : '12px 16px',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     color: activePage === item.page ? 'var(--primary-500)' : 'var(--text-secondary)',
@@ -301,28 +303,33 @@ export default function TechnicianDashboard() {
           </nav>
         </div>
 
-        {/* Collapse Button */}
-        <button
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          style={{
-            position: 'absolute',
-            top: '24px',
-            right: '-12px',
-            width: '24px',
-            height: '24px',
-            background: 'var(--primary-500)',
-            border: 'none',
-            borderRadius: '50%',
-            color: 'white',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px'
-          }}
-        >
-          {sidebarCollapsed ? '→' : '←'}
-        </button>
+        {/* Sidebar Toggle */}
+        <div style={{ position: 'absolute', bottom: '16px', left: '0', right: '0', padding: sidebarCollapsed ? '0 12px' : '0 24px' }}>
+          <button
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            style={{
+              width: '100%',
+              padding: sidebarCollapsed ? '10px' : '12px 16px',
+              background: '#FFD875',
+              border: 'none',
+              borderRadius: '8px',
+              color: 'white',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: sidebarCollapsed ? '0' : '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              transition: 'all 0.2s ease',
+              minWidth: 0,
+              flexShrink: 0
+            }}
+          >
+            <Menu size={16} style={{ flexShrink: 0 }} />
+            {!sidebarCollapsed && <span>Thu gọn</span>}
+          </button>
+        </div>
       </div>
 
       {/* Main Content */}

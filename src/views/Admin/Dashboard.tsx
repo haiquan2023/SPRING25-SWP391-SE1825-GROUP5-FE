@@ -68,6 +68,7 @@ import BookingManagement from '../../components/admin/BookingManagement'
 import FeedbackManagement from '../../components/admin/FeedbackManagement'
 import OrdersManagement from '../../components/admin/OrdersManagement'
 import VehicleModelManagement from '../../components/admin/VehicleModelManagement'
+import UsersManagement from './Users'
 import { CenterService, type Center } from '../../services/centerService'
 import { ReportsService } from '../../services/reportsService'
 
@@ -134,6 +135,7 @@ export default function AdminDashboard() {
       '/admin/bookings': 'bookings',
       '/admin/feedback': 'feedback',
       '/admin/staff': 'staff',
+      '/admin/users': 'users',
       '/admin/services': 'services',
       '/admin/parts-management': 'parts',
       '/admin/inventory': 'inventory',
@@ -159,6 +161,7 @@ export default function AdminDashboard() {
           'bookings': 'bookings',
           'feedback': 'feedback',
           'staff': 'staff',
+          'users': 'users',
           'services': 'services',
           'parts-management': 'parts',
           'inventory': 'inventory',
@@ -816,6 +819,8 @@ export default function AdminDashboard() {
         return <FeedbackManagement />
       case 'staff':
         return <StaffManagement />
+      case 'users':
+        return <UsersManagement />
       case 'parts':
         return <PartManagement />
       case 'inventory':
@@ -1775,7 +1780,8 @@ export default function AdminDashboard() {
           zIndex: 1004,
           top: 0,
           display: 'flex',
-          flexDirection: 'column'
+          flexDirection: 'column',
+          overflow: 'hidden'
         }}
       >
         {/* Scrollable Content */}
@@ -1783,7 +1789,7 @@ export default function AdminDashboard() {
           flex: 1,
           overflowY: 'auto',
           overflowX: 'hidden',
-          padding: '24px',
+          padding: sidebarCollapsed ? '16px 8px' : '24px',
           paddingBottom: '24px'
         }}>
           {/* Logo */}
@@ -1835,6 +1841,7 @@ export default function AdminDashboard() {
                 { icon: CalendarCheck, label: 'Đặt lịch', page: 'bookings', route: '/admin/bookings' },
                 { icon: MessageSquare, label: 'Phản hồi', page: 'feedback', route: '/admin/feedback' },
                 { icon: UserCheck, label: 'Nhân sự', page: 'staff', route: '/admin/staff' },
+                { icon: Users, label: 'Người dùng', page: 'users', route: '/admin/users' },
                 // Quản lý dịch vụ
                 { icon: Wrench, label: 'Dịch vụ', page: 'services', route: '/admin/services' },
                 // Quản lý sản phẩm & kho
@@ -1862,7 +1869,8 @@ export default function AdminDashboard() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '12px 16px',
+                    justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                    padding: sidebarCollapsed ? '12px 4px' : '12px 16px',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     color: activePage === item.page ? 'var(--primary-500)' : 'var(--text-secondary)',
@@ -1889,32 +1897,35 @@ export default function AdminDashboard() {
               ))}
             </div>
           </nav>
-        </div>
 
-        {/* Collapse Button - Fixed position */}
-        <button
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          style={{
-            position: 'absolute',
-            top: '24px',
-            right: '-12px',
-            width: '24px',
-            height: '24px',
-            background: 'var(--primary-500)',
-            border: 'none',
-            borderRadius: '50%',
-            color: 'white',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px',
-            zIndex: 1005,
-            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
-          }}
-        >
-          {sidebarCollapsed ? '→' : '←'}
-        </button>
+          {/* Sidebar Toggle */}
+          <div style={{ marginTop: '24px', padding: sidebarCollapsed ? '0 4px' : '0' }}>
+          <button
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            style={{
+              width: '100%',
+              padding: sidebarCollapsed ? '10px' : '12px 16px',
+              background: '#FFD875',
+              border: 'none',
+              borderRadius: '8px',
+              color: 'white',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: sidebarCollapsed ? '0' : '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              transition: 'all 0.2s ease',
+              minWidth: 0,
+              flexShrink: 0
+            }}
+          >
+            <Menu size={16} style={{ flexShrink: 0 }} />
+            {!sidebarCollapsed && <span>Thu gọn</span>}
+          </button>
+          </div>
+        </div>
       </div>
 
       {/* Main Content */}

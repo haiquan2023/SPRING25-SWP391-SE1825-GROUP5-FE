@@ -663,25 +663,28 @@ export default function WorkQueue({ mode = 'technician' }: WorkQueueProps) {
                                     <button type="button"
                                       onClick={(e) => {
                                         e.stopPropagation()
-                                        handleOpenPayment(work.bookingId || work.id)
+                                        // Chỉ cho thanh toán khi status là COMPLETED
+                                        if (work.status?.toLowerCase() === 'completed') {
+                                          handleOpenPayment(work.bookingId || work.id)
+                                        }
                                       }}
-                                      disabled={loadingPayment}
+                                      disabled={loadingPayment || work.status?.toLowerCase() !== 'completed'}
                                       style={{
                                         padding: '8px',
                                         border: '2px solid var(--border-primary)',
                                         borderRadius: '10px',
-                                        background: '#3B82F6',
+                                        background: work.status?.toLowerCase() === 'completed' ? '#3B82F6' : '#9ca3af',
                                         color: '#ffffff',
-                                        cursor: loadingPayment ? 'not-allowed' : 'pointer',
+                                        cursor: (loadingPayment || work.status?.toLowerCase() !== 'completed') ? 'not-allowed' : 'pointer',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         transition: 'all 0.2s ease',
                                         width: '36px',
                                         height: '36px',
-                                        opacity: loadingPayment ? 0.5 : 1
+                                        opacity: work.status?.toLowerCase() !== 'completed' ? 0.5 : (loadingPayment ? 0.5 : 1)
                                       }}
-                                      title="Thanh toán"
+                                      title={work.status?.toLowerCase() === 'completed' ? 'Thanh toán' : 'Chỉ thanh toán khi đã hoàn thành công việc'}
                                     >
                                       {loadingPayment ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />}
                                     </button>

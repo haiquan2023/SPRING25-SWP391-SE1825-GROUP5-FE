@@ -31,9 +31,13 @@ import BookingDetailModal from './Booking/BookingDetailModal';
 import BookingStatusModal from './Booking/BookingStatusModal';
 import './BookingManagement.scss';
 
-export default function BookingManagement() {
+interface BookingManagementProps {
+  managerCenterId?: number;
+}
+
+export default function BookingManagement({ managerCenterId }: BookingManagementProps = {}) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterCenter, setFilterCenter] = useState<number | null>(0);
+  const [filterCenter, setFilterCenter] = useState<number | null>(managerCenterId || 0);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterFromDate, setFilterFromDate] = useState<string>("");
   const [filterToDate, setFilterToDate] = useState<string>("");
@@ -86,8 +90,10 @@ export default function BookingManagement() {
   }, [pageNumber, pageSize, filterCenter, filterStatus, filterFromDate, filterToDate, sortBy, sortOrder]);
 
   useEffect(() => {
-    fetchCenters();
-  }, []);
+    if (!managerCenterId) {
+      fetchCenters();
+    }
+  }, [managerCenterId]);
 
   // Keep selections in sync
   useEffect(() => {
@@ -348,6 +354,7 @@ export default function BookingManagement() {
         </div>
 
         <div className="toolbar-filters">
+          {!managerCenterId && (
           <div className="pill-select" ref={centerRef} onClick={(e) => { e.stopPropagation(); setOpenCenterMenu(v => !v); }}>
             <MapPin size={14} className="icon" />
             <button type="button" className="pill-trigger">
@@ -374,6 +381,7 @@ export default function BookingManagement() {
               </ul>
             )}
           </div>
+          )}
 
           <div className="pill-select" ref={statusRef} onClick={(e) => { e.stopPropagation(); setOpenStatusMenu(v => !v); }}>
             <CheckCircle size={14} className="icon" />
@@ -463,9 +471,11 @@ export default function BookingManagement() {
                     <th>
                       <span className="th-inner"><Car size={16} className="th-icon" /> Xe</span>
                     </th>
+                    {!managerCenterId && (
                     <th>
                       <span className="th-inner"><MapPin size={16} className="th-icon" /> Trung tâm</span>
                     </th>
+                    )}
                     <th>
                       <span className="th-inner"><Wrench size={16} className="th-icon" /> Dịch vụ</span>
                     </th>
@@ -514,9 +524,11 @@ export default function BookingManagement() {
                       <td className="text-secondary">
                         {booking.vehicleInfo.licensePlate} ({booking.vehicleInfo.modelName})
                       </td>
+                      {!managerCenterId && (
                       <td className="text-secondary">
                         {booking.centerInfo.centerName}
                       </td>
+                      )}
                       <td className="text-secondary">
                         {booking.serviceInfo.serviceName}
                       </td>

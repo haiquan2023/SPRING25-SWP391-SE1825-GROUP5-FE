@@ -253,11 +253,29 @@
   transition: all 0.2s ease;
   font-family: 'Poppins', sans-serif;
   flex-shrink: 0;
+  padding: 0 !important; /* Override global button padding */
 }
 
 .header-icon-btn:hover {
   background: transparent;
   color: #10b981;
+}
+
+/* Avatar in header - prevent squishing */
+.header-icon-btn img,
+.header-icon-btn > div {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  object-fit: cover !important;
 }
 
 /* Notification Badge */
@@ -657,6 +675,23 @@
 .dropdown-link--logout:hover {
   background: rgba(239, 68, 68, 0.1) !important;
   color: #ef4444 !important;
+}
+
+/* Avatar in dropdown - prevent squishing */
+.dropdown-link img,
+.dropdown-link > div:first-child {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  object-fit: cover !important;
 }
 
 .dropdown-icon {
