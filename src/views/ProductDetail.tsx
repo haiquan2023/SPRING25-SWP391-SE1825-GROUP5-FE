@@ -29,9 +29,7 @@ type Product = Part & {
 }
 
 const convertPartToProduct = (part: Part): Product => {
-    // Backend trả field price nhưng FE dùng unitPrice -> cần chuẩn hóa
-    const rawPart = part as Part & { price?: number }
-    const normalizedPrice = rawPart.unitPrice ?? rawPart.price ?? 0
+    const unitPrice = part.unitPrice ?? part.price ?? 0
     const totalStock = part.totalStock ?? 0
 
     return {
@@ -80,7 +78,9 @@ export default function ProductDetail() {
   const recalcAvailableCenters = (inventoryMap: Map<number, InventoryPart | null>, centersList: Center[]) => {
     const available = centersList.filter(center => {
       const part = inventoryMap.get(center.centerId)
-      if (!part) return false
+      if (!part) {
+        return false
+      }
       const stock = part.currentStock ?? 0
       const isOutOfStock = part.isOutOfStock === true || stock <= 0
       return !isOutOfStock
@@ -135,8 +135,14 @@ export default function ProductDetail() {
         } else {
           setError('Không tìm thấy sản phẩm')
         }
-      } catch {
-        setError('Có lỗi xảy ra khi tải sản phẩm')
+      } catch (error: any) {
+        if (error?.response?.status === 403) {
+          setError('Không có quyền truy cập sản phẩm này')
+        } else if (error?.response?.status === 404) {
+          setError('Không tìm thấy sản phẩm')
+        } else {
+          setError('Có lỗi xảy ra khi tải sản phẩm')
+        }
       } finally {
         setLoading(false)
       }
@@ -205,8 +211,7 @@ export default function ProductDetail() {
               } else {
                 inventoryMap.set(center.centerId, null)
               }
-            } catch (error) {
-              console.error('[ProductDetail] Không thể tải tồn kho cho chi nhánh', center.centerId, error)
+            } catch (error: any) {
               inventoryMap.set(center.centerId, null)
             }
           })
@@ -278,8 +283,7 @@ export default function ProductDetail() {
             return newMap
           })
         }
-      } catch (error) {
-        console.error('[ProductDetail] Không thể tải tồn kho cho chi nhánh', selectedCenterId, error)
+      } catch (error: any) {
         setInventoryByCenter(prev => {
           const newMap = new Map(prev)
           newMap.set(selectedCenterId, null)
@@ -412,8 +416,7 @@ export default function ProductDetail() {
     }
 
     try {
-      await handleAddToCart(true)
-
+      // Mua ngay - không thêm vào giỏ hàng, tạo đơn hàng trực tiếp
       let customerId = user.customerId
       if (!customerId) {
         try {
@@ -685,9 +688,15 @@ export default function ProductDetail() {
                             <BuildingStorefrontIcon className="w-4 h-4" />
                             <span>{selectedCenter?.centerName || 'Chi nhánh'}</span>
                           </div>
-                          {hasPart && (
-                            <div className={`stock-status-badge ${isOutOfStock ? 'out-of-stock' : isLowStock ? 'low-stock' : 'in-stock'}`}>
-                              {isOutOfStock ? 'Hết hàng' : isLowStock ? 'Sắp hết' : 'Còn hàng'}
+                          {hasLoaded && (
+                            <div className={`stock-status-badge ${
+                              !hasPart ? 'no-inventory' : 
+                              isOutOfStock ? 'out-of-stock' : 
+                              isLowStock ? 'low-stock' : 'in-stock'
+                            }`}>
+                              {!hasPart ? 'Liên hệ' : 
+                               isOutOfStock ? 'Hết hàng' : 
+                               isLowStock ? 'Sắp hết' : 'Còn hàng'}
                             </div>
                           )}
                         </div>

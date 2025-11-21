@@ -362,35 +362,36 @@ export class ServiceChecklistTemplateService {
      * Thêm nhiều part vào template cùng lúc (admin only)
      */
     static async addPartsBatch(templateId: number, partIds: number[]): Promise<{
+        success: boolean
         message: string
-        templateId: number
-        results: Array<{ partId: number, success: boolean, message: string }>
-        errors?: string[]
+        templateId?: number
+        duplicateIds?: number[]
     }> {
         try {
             const response = await api.post(`/service-templates/${templateId}/parts/batch`, { partIds })
             return response.data
         } catch (error: any) {
-            const errorMessage = error.response?.data?.message || error.message || 'Lỗi khi thêm nhiều part vào template'
-            const innerException = error.response?.data?.innerException || error.response?.data?.innerExceptionMessage
-            throw new Error(innerException ? `${errorMessage}: ${innerException}` : errorMessage)
+            // Nếu backend trả về 400 với duplicate error
+            if (error.response?.status === 400 && error.response?.data) {
+                return error.response.data
+            }
+            throw new Error(error.response?.data?.message || 'Lỗi khi thêm nhiều part vào template')
         }
     }
 
     /**
-     * Xóa nhiều part khỏi template cùng lúc (admin only)
+     * Xóa nhiều category items khỏi template cùng lúc (admin only)
      */
-    static async removePartsBatch(templateId: number, partIds: number[]): Promise<{
+    static async removePartsBatch(templateId: number, categoryIds: number[]): Promise<{
+        success: boolean
         message: string
-        templateId: number
-        results: Array<{ partId: number, success: boolean, message: string }>
-        errors?: string[]
     }> {
         try {
-            const response = await api.delete(`/service-templates/${templateId}/parts/batch`, { data: { partIds } })
+            const response = await api.delete(`/service-templates/${templateId}/parts/batch`, { 
+                data: { categoryIds } 
+            })
             return response.data
         } catch (error: any) {
-
             throw new Error(error.response?.data?.message || 'Lỗi khi xóa nhiều part khỏi template')
         }
     }

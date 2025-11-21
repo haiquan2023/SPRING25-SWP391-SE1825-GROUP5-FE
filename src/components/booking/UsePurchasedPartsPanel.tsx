@@ -78,9 +78,9 @@ const UsePurchasedPartsPanel: React.FC<Props> = ({ bookingId, centerId, onClose,
         }))
       }))
       setOrders(mapped)
-      if (mapped.length === 0) {
-        toast('Không có đơn hàng nào có phụ tùng có thể dùng tại chi nhánh này')
-      }
+      // if (mapped.length === 0) {
+      //   toast('Không có đơn hàng nào có phụ tùng có thể dùng tại chi nhánh này')
+      // }
     } catch (e: any) {
       toast.error(e?.response?.data?.message || e?.message || 'Không thể tải danh sách đơn hàng')
     } finally {

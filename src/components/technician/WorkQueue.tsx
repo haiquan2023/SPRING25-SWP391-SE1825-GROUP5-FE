@@ -52,6 +52,8 @@ export default function WorkQueue({ mode = 'technician' }: WorkQueueProps) {
   // Additional filters
   const [serviceTypeFilter, setServiceTypeFilter] = useState('all')
   const [timeSlotFilter, setTimeSlotFilter] = useState('all')
+  const [dateFilter, setDateFilter] = useState('all')
+  const [weekFilter, setWeekFilter] = useState('all')
   const { selectedIds, sortBy, setSortBy, sortOrder, setSortOrder, toggleRowSelected, toggleAllSelected } = useWorkQueueData()
 
   // Show only key statuses by default
@@ -98,7 +100,9 @@ export default function WorkQueue({ mode = 'technician' }: WorkQueueProps) {
     timeSlotFilter,
     showAllStatusesToggle,
     sortBy,
-    sortOrder
+    sortOrder,
+    dateFilter,
+    weekFilter
   )
 
   // Use pagination hook
@@ -202,6 +206,8 @@ export default function WorkQueue({ mode = 'technician' }: WorkQueueProps) {
     setStatusFilter('all')
     setServiceTypeFilter('all')
     setTimeSlotFilter('all')
+    setDateFilter('all')
+    setWeekFilter('all')
     setSortBy('bookingId')
     setSortOrder('desc')
     setShowAllStatusesToggle(false) // Reset về hiển thị "Quan trọng"
@@ -283,6 +289,10 @@ export default function WorkQueue({ mode = 'technician' }: WorkQueueProps) {
         showAllStatusesToggle={showAllStatusesToggle}
         onToggleShowAll={() => setShowAllStatusesToggle(v => !v)}
         onResetFilters={handleRefreshFilters}
+        dateFilter={dateFilter}
+        onDateFilterChange={(v) => setDateFilter(v)}
+        weekFilter={weekFilter}
+        onWeekFilterChange={(v) => setWeekFilter(v)}
       />
 
       {/* Work Table */}

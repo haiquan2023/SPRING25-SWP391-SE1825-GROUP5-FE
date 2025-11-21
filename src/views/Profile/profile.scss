@@ -247,6 +247,22 @@
   align-items: center;
   gap: 6px;
   white-space: nowrap;          /* prevent label wrapping */
+  font-weight: 300;
+  font-size: 13px;
+  outline: none;                /* remove focus outline */
+  box-shadow: none;             /* remove any box shadow */
+}
+
+.profile-v2__tab:focus {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.profile-v2__tab:focus-visible {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .profile-v2__tab.active {
@@ -258,7 +274,7 @@
   padding-top: 16px;
 }
 
-.profile-v2__section { }
+/* .profile-v2__section styles can be added here if needed */
 
 .profile-v2__empty {
   padding: 24px;

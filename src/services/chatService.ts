@@ -336,7 +336,8 @@ export class ChatService {
     conversationId: number,
     content: string,
     replyToMessageId?: number,
-    attachments?: File[]
+    attachments?: File[],
+    onUploadProgress?: (progressEvent: any) => void
   ): Promise<{ success: boolean; data: any }> {
     try {
       // Get current user info
@@ -391,7 +392,8 @@ export class ChatService {
         response = await api.post('/message', formData, {
           headers: {
             'Content-Type': 'multipart/form-data'
-          }
+          },
+          onUploadProgress: onUploadProgress
         })
       } else {
         response = await api.post('/message', requestBody)

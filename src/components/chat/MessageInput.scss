@@ -130,6 +130,37 @@
     }
   }
 
+  &__progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+
+  &__progress-bar {
+    flex: 1;
+    height: 6px;
+    background: #E5E5E5;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  &__progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4285F4 0%, #34A853 100%);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+    animation: progressPulse 1.5s infinite;
+  }
+
+  &__progress-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #4285F4;
+    min-width: 40px;
+    text-align: right;
+  }
+
   &__footer {
     display: flex;
     align-items: center;
@@ -139,5 +170,14 @@
   &__add-image-text {
     font-size: 13px;
     color: #999;
+  }
+}
+
+@keyframes progressPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
   }
 }

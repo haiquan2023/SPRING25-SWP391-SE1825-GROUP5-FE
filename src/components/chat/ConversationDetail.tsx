@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
-import { setMessages, markMessagesAsRead, updateUnreadCount } from '@/store/chatSlice'
+import { setMessages, prependMessages, markMessagesAsRead, updateUnreadCount } from '@/store/chatSlice'
 import { ChatService } from '@/services/chatService'
 import ConversationHeader from './ConversationHeader'
 import MessageList from './MessageList'
@@ -197,6 +197,15 @@ const ConversationDetail: React.FC<ConversationDetailProps> = ({ conversation, o
 
   }
 
+  const handleLoadMore = (newMessages: ChatMessage[]) => {
+    if (conversation) {
+      dispatch(prependMessages({ 
+        conversationId: conversation.id, 
+        messages: newMessages 
+      }))
+    }
+  }
+
   if (!conversation) {
     return (
       <div className="conversation-detail conversation-detail--empty">
@@ -219,6 +228,7 @@ const ConversationDetail: React.FC<ConversationDetailProps> = ({ conversation, o
         onReply={handleReply}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        onLoadMore={handleLoadMore}
       />
       <MessageInput
         ref={messageInputRef}

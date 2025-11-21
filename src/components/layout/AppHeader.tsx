@@ -117,7 +117,7 @@ const NewAppHeader: React.FC = () => {
     {
       id: 'services',
       label: 'Dịch vụ',
-      // dropdown sẽ được gắn động theo API trong NavigationDropdown thông qua menuItems
+      href: '/services'
     },
     {
       id: 'products',
@@ -241,15 +241,6 @@ const NewAppHeader: React.FC = () => {
           </NavLink>
       )}
 
-      {/* Booking Button - Only show when not logged in */}
-      {!user && (
-          <NavLink
-            to="/booking"
-            className="booking-btn"
-          >
-            Đặt chỗ ngay
-          </NavLink>
-      )}
     </>
   )
 

@@ -170,7 +170,9 @@ export const CustomerService = {
 
   async getCustomerBookings(customerId: number, params: { pageNumber?: number; pageSize?: number } = {}): Promise<CustomerBookingsResponse> {
     const defaultParams = { pageNumber: 1, pageSize: 10, ...params }
+    
     const { data } = await api.get<CustomerBookingsResponse>(`/Customer/${customerId}/bookings`, { params: defaultParams })
+    
     return data
   },
 

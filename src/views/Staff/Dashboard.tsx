@@ -12,7 +12,8 @@ import {
   Package,
   QrCode,
   MapPin,
-  Users
+  Users,
+  MessageCircle
 } from 'lucide-react'
 import InventoryPage from '@/components/staff/InventoryPage'
 import ServiceOrdersPage from '@/components/staff/ServiceOrdersPage'
@@ -28,6 +29,7 @@ import WorkQueue from '@/components/technician/WorkQueue'
 import QRCheckIn from './QRCheckIn'
 import { StaffService } from '@/services/staffService'
 import StaffManagement from '@/components/manager/StaffManagement'
+import StaffChat from './StaffChat'
 
 export default function StaffDashboard() {
   const navigate = useNavigate()
@@ -83,6 +85,8 @@ export default function StaffDashboard() {
         return <CreateBookingPage />
       case 'technicians':
         return <StaffManagement viewMode="technician-only" />
+      case 'chat':
+        return <StaffChat />
       case 'work-queue':
         return <WorkQueue mode="staff" />
       default:
@@ -312,6 +316,7 @@ export default function StaffDashboard() {
                 Quản lý
               </h3>
               {[/*{ icon: Package, label: 'Quản lý kho', page: 'inventory' },*/
+                { icon: MessageCircle, label: 'Chat với khách hàng', page: 'chat' },
                 { icon: QrCode, label: 'Quét mã Check-in', page: 'qr-checkin' },
                 { icon: ClipboardList, label: 'Tạo booking', page: 'create-booking' },
                 { icon: Users, label: 'Kỹ thuật viên', page: 'technicians' }

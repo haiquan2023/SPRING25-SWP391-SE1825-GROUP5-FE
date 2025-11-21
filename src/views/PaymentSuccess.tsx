@@ -6,10 +6,34 @@ import { useAppSelector, useAppDispatch } from '@/store/hooks'
 import { removeFromCart } from '@/store/cartSlice'
 import { WorkOrderPartService, WorkOrderPartItem } from '@/services/workOrderPartService'
 import { PromotionBookingService, BookingPromotionInfo } from '@/services/promotionBookingService'
+import { OrderService } from '@/services/orderService'
 import './PaymentSuccess.scss'
+
+interface OrderInfo {
+  orderId: number
+  orderNumber?: string
+  customerName?: string
+  customerId?: number
+  totalAmount: number
+  status?: string
+  createdAt?: string
+  fulfillmentCenterName?: string
+  items?: Array<{
+    orderItemId?: number
+    partId: number
+    partName: string
+    quantity: number
+    unitPrice: number
+    totalPrice: number
+  }>
+  discountAmount?: number
+  finalAmount?: number
+}
 
 interface PaymentResult {
   bookingId: number
+  orderId?: number
+  type?: 'booking' | 'order'
   status: 'success' | 'error' | 'failed' | 'cancelled'
   message?: string
   bookingInfo?: {
@@ -30,6 +54,7 @@ interface PaymentResult {
       totalPrice: number
     }>
   }
+  orderInfo?: OrderInfo
   parts?: WorkOrderPartItem[]
 }
 
@@ -125,10 +150,35 @@ export default function PaymentSuccess() {
 
         if (data.success) {
           const bookingIdNum = parseInt(bookingId || orderId || '0')
+          const orderIdNum = orderId ? parseInt(orderId) : undefined
+          
+          let orderInfoData = type === 'order' ? data.data : undefined
+          
+          // Nếu là order, load thêm items nếu chưa có
+          if (type === 'order' && orderIdNum && orderInfoData) {
+            try {
+              // Kiểm tra xem data.data đã có items chưa
+              if (!orderInfoData.items || orderInfoData.items.length === 0) {
+                const itemsResponse = await OrderService.getOrderItems(orderIdNum)
+                if (itemsResponse.success && itemsResponse.data) {
+                  orderInfoData = {
+                    ...orderInfoData,
+                    items: itemsResponse.data
+                  }
+                }
+              }
+            } catch (itemsError) {
+              console.warn('Không thể tải items của order:', itemsError)
+            }
+          }
+          
           setPaymentResult({
             bookingId: bookingIdNum,
+            orderId: orderIdNum,
+            type: type as 'booking' | 'order',
             status: status || 'success',
-            bookingInfo: data.data
+            bookingInfo: type === 'booking' ? data.data : undefined,
+            orderInfo: orderInfoData
           })
 
           // Load phụ tùng phát sinh và mã khuyến mãi nếu là booking (không phải order)
@@ -223,13 +273,17 @@ export default function PaymentSuccess() {
       case 'success':
         return {
           title: 'Thanh toán thành công!',
-          description: 'Đặt lịch của bạn đã được xác nhận và thanh toán thành công.',
+          description: paymentResult?.type === 'order' 
+            ? 'Đơn hàng của bạn đã được xác nhận và thanh toán thành công.'
+            : 'Đặt lịch của bạn đã được xác nhận và thanh toán thành công.',
           color: 'text-green-600'
         }
       case 'cancelled':
         return {
           title: 'Thanh toán đã bị hủy',
-          description: 'Bạn đã hủy thanh toán. Đặt lịch vẫn được giữ lại.',
+          description: paymentResult?.type === 'order'
+            ? 'Bạn đã hủy thanh toán. Đơn hàng vẫn được giữ lại.'
+            : 'Bạn đã hủy thanh toán. Đặt lịch vẫn được giữ lại.',
           color: 'text-red-600'
         }
       case 'failed':
@@ -298,6 +352,121 @@ export default function PaymentSuccess() {
             </h1>
             <p className="status-description">{statusInfo.description}</p>
           </div>
+
+          {/* Order Information - Đơn hàng phụ tùng */}
+          {paymentResult.orderInfo && (
+            <div className="booking-info-card">
+              <h2 className="card-title">Thông tin đơn hàng</h2>
+              
+              <div className="info-grid">
+                <div className="info-item">
+                  <label className="label">Mã đơn hàng</label>
+                  <p className="value">#{paymentResult.orderInfo.orderId}</p>
+                </div>
+                
+                <div className="info-item">
+                  <label className="label">Ngày đặt</label>
+                  <p className="value">
+                    {paymentResult.orderInfo.createdAt 
+                      ? new Date(paymentResult.orderInfo.createdAt).toLocaleDateString('vi-VN')
+                      : 'N/A'}
+                  </p>
+                </div>
+                
+                {paymentResult.orderInfo.fulfillmentCenterName && (
+                  <div className="info-item">
+                    <label className="label">Chi nhánh giao hàng</label>
+                    <p className="value">{paymentResult.orderInfo.fulfillmentCenterName}</p>
+                  </div>
+                )}
+                
+                <div className="info-item">
+                  <label className="label">Trạng thái</label>
+                  <p className="value">{(() => {
+                    const status = (paymentResult.orderInfo.status || '').toUpperCase()
+                    switch (status) {
+                      case 'PAID': return 'Đã thanh toán'
+                      case 'PENDING': return 'Chờ thanh toán'
+                      case 'PROCESSING': return 'Đang xử lý'
+                      case 'COMPLETED': return 'Hoàn thành'
+                      case 'CANCELLED': return 'Đã hủy'
+                      case 'REFUNDED': return 'Đã hoàn tiền'
+                      default: return paymentResult.orderInfo.status || 'Đang xử lý'
+                    }
+                  })()}</p>
+                </div>
+                
+                <div className="info-item">
+                  <label className="label">Tổng tiền</label>
+                  <p className="value highlight">
+                    {(paymentResult.orderInfo.finalAmount || paymentResult.orderInfo.totalAmount || 0).toLocaleString('vi-VN')} VNĐ
+                  </p>
+                </div>
+              </div>
+
+              {/* Order Items */}
+              <div className="services-section">
+                <h3 className="services-title">Phụ tùng đã mua</h3>
+                {(() => {
+                  const items = paymentResult.orderInfo.items || []
+                  console.log('[PaymentSuccess] Order items:', items, 'Full orderInfo:', paymentResult.orderInfo)
+                  
+                  if (items.length === 0) {
+                    return (
+                      <div style={{ padding: '20px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                        Đang tải thông tin phụ tùng...
+                      </div>
+                    )
+                  }
+                  
+                  return (
+                    <div className="space-y-2">
+                      {items.map((item, index) => (
+                        <div key={index} className="service-item">
+                          <div className="service-info">
+                            <p className="service-name">{item.partName || 'Phụ tùng'}</p>
+                            <p className="service-quantity">
+                              Số lượng: {item.quantity} × {(item.unitPrice || 0).toLocaleString('vi-VN')} VNĐ
+                            </p>
+                          </div>
+                          <p className="service-price">
+                            {(item.totalPrice || (item.quantity * item.unitPrice) || 0).toLocaleString('vi-VN')} VNĐ
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })()}
+              </div>
+
+              {/* Chi tiết thanh toán cho order */}
+              {paymentResult.orderInfo.discountAmount && paymentResult.orderInfo.discountAmount > 0 && (
+                <div className="services-section" style={{ marginTop: 24, padding: '16px', background: '#F9FAFB', borderRadius: 8, border: '1px solid #E5E7EB' }}>
+                  <h3 className="services-title" style={{ marginBottom: 12 }}>Chi tiết thanh toán</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                      <span style={{ color: '#6B7280' }}>Tổng phụ tùng:</span>
+                      <span style={{ fontWeight: 500 }}>
+                        {paymentResult.orderInfo.totalAmount.toLocaleString('vi-VN')} VNĐ
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                      <span style={{ color: '#6B7280' }}>Giảm giá (mã khuyến mãi):</span>
+                      <span style={{ fontWeight: 500, color: '#059669' }}>
+                        -{paymentResult.orderInfo.discountAmount.toLocaleString('vi-VN')} VNĐ
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 600, marginTop: 8, paddingTop: 8, borderTop: '1px solid #E5E7EB' }}>
+                      <span>Tổng cộng:</span>
+                      <span style={{ color: '#059669' }}>
+                        {(paymentResult.orderInfo.finalAmount || paymentResult.orderInfo.totalAmount).toLocaleString('vi-VN')} VNĐ
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Booking Information */}
           {paymentResult.bookingInfo && (
@@ -469,11 +638,20 @@ export default function PaymentSuccess() {
         <div className="sidebar">
           {/* Action Buttons */}
           <div className="action-buttons">
+            {paymentResult.type === 'booking' && (
+              <button
+                onClick={() => navigate(`/maintenance-completion/${paymentResult.bookingId}`)}
+                className="btn primary"
+              >
+                🎉 Xem kết quả bảo dưỡng
+              </button>
+            )}
+            
             <button
-              onClick={() => navigate('/profile?tab=booking-history')}
-              className="btn primary"
+              onClick={() => navigate(paymentResult.type === 'order' ? '/profile?tab=order-history' : '/profile?tab=booking-history')}
+              className="btn secondary"
             >
-              Xem lịch sử đặt lịch
+              {paymentResult.type === 'order' ? 'Xem lịch sử đơn hàng' : 'Xem lịch sử đặt lịch'}
             </button>
             
             <button
@@ -489,9 +667,19 @@ export default function PaymentSuccess() {
             <div className="additional-info">
               <h3 className="info-title">Lưu ý quan trọng:</h3>
               <ul className="info-list">
-                <li>• Bạn sẽ nhận được email xác nhận đặt lịch</li>
-                <li>• Vui lòng đến đúng giờ đã đặt</li>
-                <li>• Liên hệ hotline nếu cần hỗ trợ: 1900-EVSERVICE</li>
+                {paymentResult.type === 'order' ? (
+                  <>
+                    <li>• Bạn sẽ nhận được email xác nhận đơn hàng</li>
+                    <li>• Đơn hàng sẽ được xử lý trong vòng 24h</li>
+                    <li>• Liên hệ hotline nếu cần hỗ trợ: 1900-EVSERVICE</li>
+                  </>
+                ) : (
+                  <>
+                    <li>• Bạn sẽ nhận được email xác nhận đặt lịch</li>
+                    <li>• Vui lòng đến đúng giờ đã đặt</li>
+                    <li>• Liên hệ hotline nếu cần hỗ trợ: 1900-EVSERVICE</li>
+                  </>
+                )}
               </ul>
             </div>
           )}

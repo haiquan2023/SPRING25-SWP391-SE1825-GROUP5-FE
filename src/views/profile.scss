@@ -249,6 +249,20 @@
   white-space: nowrap;          /* prevent label wrapping */
   font-weight: 300;
   font-size: 13px;
+  outline: none;                /* remove focus outline */
+  box-shadow: none;             /* remove any box shadow */
+}
+
+.profile-v2__tab:focus {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.profile-v2__tab:focus-visible {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .profile-v2__tab.active {

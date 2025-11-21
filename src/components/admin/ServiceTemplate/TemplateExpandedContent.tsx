@@ -144,13 +144,15 @@ export const TemplateExpandedContent: React.FC<TemplateExpandedContentProps> = (
               </tr>
             </thead>
             <tbody>
-              {(items.items || []).map((item, index, arr) => (
+              {(items.items || []).map((item, index, arr) => {
+                const categoryId = (item as any).categoryId || item.partId
+                return (
                 <tr key={item.itemId} style={{ borderBottom: index < arr.length - 1 ? '1px solid #e5e7eb' : 'none' }}>
                   <td style={{ padding: '12px' }}>
                     <input
                       type="checkbox"
-                      checked={selectedPartIds.has(item.partId) || false}
-                      onChange={() => onTogglePartSelection(item.partId)}
+                      checked={selectedPartIds.has(categoryId) || false}
+                      onChange={() => onTogglePartSelection(categoryId)}
                       style={{ cursor: 'pointer' }}
                     />
                   </td>
@@ -159,7 +161,7 @@ export const TemplateExpandedContent: React.FC<TemplateExpandedContentProps> = (
                   <td style={{ padding: '12px', textAlign: 'center' }}>
                     <button
                       type="button"
-                      onClick={() => onRemoveParts([item.partId])}
+                      onClick={() => onRemoveParts([categoryId])}
                       style={{
                         padding: '6px 10px',
                         fontSize: '13px',
@@ -174,7 +176,7 @@ export const TemplateExpandedContent: React.FC<TemplateExpandedContentProps> = (
                     </button>
                   </td>
                 </tr>
-              ))}
+              )})}
               {showAddRowForTemplate === templateId && (
                 <InlineAddPartsRow
                   templateId={templateId}

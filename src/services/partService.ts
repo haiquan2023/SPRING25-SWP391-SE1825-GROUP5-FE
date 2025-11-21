@@ -25,15 +25,18 @@ export interface Part {
   partName: string
   brand: string
   imageUrl?: string
-  totalStock: number
-  minimumStock: number
-  isLowStock: boolean
-  isOutOfStock: boolean
-  unitPrice: number
-  rating: number
-  lastUpdated: string
+  totalStock?: number
+  minimumStock?: number
+  isLowStock?: boolean
+  isOutOfStock?: boolean
+  unitPrice?: number
+  price?: number  // Field price từ API getPartById
+  rating?: number
+  lastUpdated?: string
   categoryId?: number
   categoryName?: string
+  isActive?: boolean  // Thêm field isActive từ API
+  createdAt?: string  // Thêm field createdAt từ API
 }
 
 export interface PartAvailabilityResponse {
@@ -111,21 +114,17 @@ export const PartService = {
       // Thử endpoint với chữ hoa /Part/ trước (theo inventoryService)
       try {
         const { data } = await api.get(`/Part/${partId}`)
-        console.log(`[DEBUG] PartService.getPartById(${partId}) - Response:`, data)
         return data
       } catch (err1: any) {
         // Nếu không được, thử endpoint với chữ thường /part/
         try {
           const { data } = await api.get(`/part/${partId}`)
-          console.log(`[DEBUG] PartService.getPartById(${partId}) - Response (lowercase):`, data)
           return data
         } catch (err2: any) {
-          console.error(`[DEBUG] PartService.getPartById(${partId}) - Both endpoints failed:`, err1, err2)
           throw err1 || err2
         }
       }
     } catch (error: any) {
-      console.error(`[DEBUG] PartService.getPartById(${partId}) - Error:`, error)
       return {
         success: false,
         message: error?.response?.data?.message || error?.message || 'Không thể tải chi tiết phụ tùng'

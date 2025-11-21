@@ -150,6 +150,24 @@ const chatSlice = createSlice({
     },
 
     /**
+     * Prepend old messages to beginning of conversation (for pagination)
+     */
+    prependMessages: (state, action: PayloadAction<{ conversationId: string; messages: ChatMessage[] }>) => {
+      const { conversationId, messages } = action.payload
+
+      if (!state.messages[conversationId]) {
+        state.messages[conversationId] = []
+      }
+
+      // Filter out duplicates
+      const existingIds = new Set(state.messages[conversationId].map(msg => msg.id))
+      const newMessages = messages.filter(msg => !existingIds.has(msg.id))
+
+      // Prepend to beginning
+      state.messages[conversationId] = [...newMessages, ...state.messages[conversationId]]
+    },
+
+    /**
      * Update message
      */
     updateMessage: (state, action: PayloadAction<{ conversationId: string; messageId: string; updates: Partial<ChatMessage> }>) => {
@@ -442,6 +460,7 @@ export const {
   // Messages
   setMessages,
   addMessage,
+  prependMessages,
   updateMessage,
   removeMessage,
   markMessagesAsRead,

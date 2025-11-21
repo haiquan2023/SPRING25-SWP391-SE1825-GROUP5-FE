@@ -6,6 +6,8 @@ import { ChatService } from '@/services/chatService'
 import signalRService from '@/services/signalRService'
 import InputActions from './InputActions'
 import type { ChatMessage } from '@/types/chat'
+import { compressImages, isImage, formatFileSize } from '@/utils/imageCompression'
+import toast from 'react-hot-toast'
 import './MessageInput.scss'
 
 interface MessageInputProps {
@@ -31,6 +33,7 @@ const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
   const [message, setMessage] = useState('')
   const [attachments, setAttachments] = useState<File[]>([])
   const [isSending, setIsSending] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
   const [currentReplyTo, setCurrentReplyTo] = useState<ChatMessage | null>(replyToMessage || null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -240,72 +243,188 @@ const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
       // Use currentUserId from above (already declared at line 217)
       dispatch(addMessage({ conversationId, message: tempMessage, currentUserId }))
 
-      // Send message via API
+      // Send message via API with retry logic
       const replyToMessageId = currentReplyTo ? parseInt(currentReplyTo.id) : undefined
+      const maxRetries = 3
+      let lastError: any = null
 
-      const response = await ChatService.sendMessageToConversation(
-        parseInt(conversationId),
-        message.trim(),
-        replyToMessageId,
-        attachments
-      )
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+          // Reset progress for each attempt
+          if (attachments.length > 0) {
+            setUploadProgress(0)
+          }
+          
+          const response = await ChatService.sendMessageToConversation(
+            parseInt(conversationId),
+            message.trim(),
+            replyToMessageId,
+            attachments,
+            (progressEvent) => {
+              // Calculate upload progress percentage
+              if (progressEvent.total) {
+                const percentCompleted = Math.round(
+                  (progressEvent.loaded * 100) / progressEvent.total
+                )
+                setUploadProgress(percentCompleted)
+              }
+            }
+          )
 
-      // Update message status - SignalR will replace temp message with real one
-      if (response.success && response.data) {
-        dispatch(setMessageStatus({
-          conversationId,
-          messageId: tempMessageId,
-          status: 'sent'
-        }))
-      } else {
-        // Just update status if no data
-        dispatch(setMessageStatus({
-          conversationId,
-          messageId: tempMessageId,
-          status: 'sent'
-        }))
+          // Success! Update message status
+          if (response.success && response.data) {
+            dispatch(setMessageStatus({
+              conversationId,
+              messageId: tempMessageId,
+              status: 'sent'
+            }))
+          } else {
+            dispatch(setMessageStatus({
+              conversationId,
+              messageId: tempMessageId,
+              status: 'sent'
+            }))
+          }
+
+          // Stop typing indicator when message is sent
+          if (isTypingRef.current) {
+            signalRService.sendTypingIndicator(conversationId, false)
+            isTypingRef.current = false
+          }
+          if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current)
+            typingTimeoutRef.current = null
+          }
+          if (stopTypingTimeoutRef.current) {
+            clearTimeout(stopTypingTimeoutRef.current)
+            stopTypingTimeoutRef.current = null
+          }
+
+          // Clear input and reply
+          setMessage('')
+          setAttachments([])
+          setCurrentReplyTo(null)
+          if (onReplyCancel) {
+            onReplyCancel()
+          }
+          if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto'
+          }
+
+          // Success - break retry loop
+          return
+        } catch (error) {
+          lastError = error
+          console.error(`Send message attempt ${attempt + 1}/${maxRetries} failed:`, error)
+
+          // If not last attempt, wait before retrying
+          if (attempt < maxRetries - 1) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)))
+          }
+        }
       }
 
-      // Stop typing indicator when message is sent
+      // All retries failed - show error
+      console.error('Failed to send message after retries:', lastError)
+      toast.error('Không thể gửi tin nhắn. Vui lòng kiểm tra kết nối.')
+      
+      // Remove temp message or mark as failed
+      dispatch(removeMessage({ conversationId, messageId: tempMessageId }))
+
+      // Stop typing indicator
       if (isTypingRef.current) {
         signalRService.sendTypingIndicator(conversationId, false)
         isTypingRef.current = false
       }
-      if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current)
-        typingTimeoutRef.current = null
-      }
-      if (stopTypingTimeoutRef.current) {
-        clearTimeout(stopTypingTimeoutRef.current)
-        stopTypingTimeoutRef.current = null
-      }
-
-      // Clear input and reply
-      setMessage('')
-      setAttachments([])
-      setCurrentReplyTo(null)
-      if (onReplyCancel) {
-        onReplyCancel()
-      }
-      if (textareaRef.current) {
-        textareaRef.current.style.height = 'auto'
-      }
     } catch (error) {
-      // Update message status to show error
-      dispatch(setMessageStatus({
-        conversationId,
-        messageId: `temp-${Date.now()}`,
-        status: 'sent'
-      }))
+      // Unexpected error in try block
+      console.error('Unexpected error:', error)
+      toast.error('Có lỗi xảy ra khi gửi tin nhắn')
     } finally {
       sendingRef.current = false
       setIsSending(false)
     }
   }
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
-    setAttachments(prev => [...prev, ...files])
+    const MAX_FILE_SIZE = 4 * 1024 * 1024 // 4MB
+    const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
+    
+    // Validate file sizes and types
+    const oversizedFiles: File[] = []
+    const invalidTypeFiles: File[] = []
+    const validFiles: File[] = []
+    
+    files.forEach(file => {
+      if (file.size > MAX_FILE_SIZE) {
+        oversizedFiles.push(file)
+      } else if (!ALLOWED_TYPES.includes(file.type)) {
+        invalidTypeFiles.push(file)
+      } else {
+        validFiles.push(file)
+      }
+    })
+    
+    // Show error for oversized files
+    if (oversizedFiles.length > 0) {
+      const fileList = oversizedFiles.map(f => {
+        const sizeMB = (f.size / (1024 * 1024)).toFixed(2)
+        return `${f.name} (${sizeMB}MB)`
+      }).join(', ')
+      
+      toast.error(
+        `File quá lớn (tối đa 4MB):\n${fileList}`,
+        { duration: 5000 }
+      )
+    }
+    
+    // Show error for invalid file types
+    if (invalidTypeFiles.length > 0) {
+      const fileList = invalidTypeFiles.map(f => f.name).join(', ')
+      toast.error(
+        `Định dạng file không được hỗ trợ:\n${fileList}\n\nChỉ cho phép: JPG, PNG, GIF, WebP`,
+        { duration: 5000 }
+      )
+    }
+    
+    // Compress and add valid files
+    if (validFiles.length > 0) {
+      try {
+        // Show loading toast for compression
+        const compressToast = toast.loading('Đang nén ảnh...')
+        
+        // Compress images (non-images will be returned as-is)
+        const compressedFiles = await compressImages(validFiles, {
+          maxSizeMB: 1,           // Compress to max 1MB
+          maxWidthOrHeight: 1920, // Max dimension 1920px
+          quality: 0.8            // 80% quality
+        })
+        
+        // Dismiss loading toast
+        toast.dismiss(compressToast)
+        
+        // Add compressed files
+        setAttachments(prev => [...prev, ...compressedFiles])
+        
+        // Show success message
+        const imageCount = compressedFiles.filter(f => isImage(f)).length
+        if (imageCount > 0) {
+          toast.success(`Đã nén và thêm ${imageCount} ảnh`)
+        }
+        
+        // Show success message if some files were rejected
+        if (oversizedFiles.length > 0 || invalidTypeFiles.length > 0) {
+          toast.success(`Đã thêm ${validFiles.length} file hợp lệ`)
+        }
+      } catch (error) {
+        console.error('Failed to compress images:', error)
+        // Fallback: Add original files if compression fails
+        setAttachments(prev => [...prev, ...validFiles])
+        toast.error('Không thể nén ảnh, đã thêm ảnh gốc')
+      }
+    }
+    
     if (e.target) {
       e.target.value = ''
     }
@@ -363,6 +482,18 @@ const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
                 </button>
               </div>
             ))}
+          </div>
+        )}
+
+        {isSending && attachments.length > 0 && uploadProgress > 0 && (
+          <div className="message-input__progress">
+            <div className="message-input__progress-bar">
+              <div 
+                className="message-input__progress-fill" 
+                style={{ width: `${uploadProgress}%` }}
+              />
+            </div>
+            <span className="message-input__progress-text">{uploadProgress}%</span>
           </div>
         )}
 

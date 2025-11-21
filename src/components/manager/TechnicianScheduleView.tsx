@@ -121,6 +121,40 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
     setCurrentWeekStart(getMonday(new Date()));
   };
 
+  // Helper: Format slot time (remove SA/CH)
+  const formatSlotTime = (slotTime: string): string => {
+    return slotTime.replace(/\s*(SA|CH|AM|PM)\s*/gi, '').trim();
+  };
+
+  // Helper: Check if slot has passed
+  const isSlotPassed = (slot: TimeSlot): boolean => {
+    try {
+      // Parse time string (e.g., "8:00 SA" or "1:00 CH")
+      const timeStr = slot.slotTime.toLowerCase();
+      const [time] = timeStr.split(' ');
+      const [hours, minutes] = time.split(':').map(Number);
+      
+      // Determine if AM or PM
+      const isPM = timeStr.includes('ch') || timeStr.includes('pm');
+      let hour24 = hours;
+      
+      if (isPM && hours !== 12) {
+        hour24 = hours + 12;
+      } else if (!isPM && hours === 12) {
+        hour24 = 0;
+      }
+      
+      // Create date object
+      const slotDate = new Date(slot.workDate);
+      slotDate.setHours(hour24, minutes || 0, 0, 0);
+      
+      return slotDate < new Date();
+    } catch (error) {
+      console.error('Error parsing slot time:', slot.slotTime, error);
+      return false;
+    }
+  };
+
   // Handle edit slot
   const handleEditSlot = (slot: TimeSlot) => {
     setEditingSlot(slot);
@@ -131,6 +165,12 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
 
   const handleUpdateSlot = async () => {
     if (!editingSlot) return;
+
+    // Check if slot has passed
+    if (isSlotPassed(editingSlot)) {
+      toast.error('Không thể cập nhật slot đã qua giờ');
+      return;
+    }
 
     try {
       const response = await api.put(`/TechnicianTimeSlot/${editingSlot.technicianTimeSlotId}`, {
@@ -150,6 +190,14 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
   };
 
   const handleDeleteSlot = async (slotId: number) => {
+    if (!editingSlot) return;
+
+    // Check if slot has passed
+    if (isSlotPassed(editingSlot)) {
+      toast.error('Không thể xóa slot đã qua giờ');
+      return;
+    }
+
     if (!confirm('Bạn có chắc muốn xóa slot này?')) return;
 
     try {
@@ -157,6 +205,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
       
       if (response.data.success) {
         toast.success('Xóa slot thành công');
+        setShowEditModal(false);
         loadSchedule();
       }
     } catch (error: any) {
@@ -209,7 +258,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
           <div>
             <h3 style={{ 
               fontSize: '16px', 
-              fontWeight: '600', 
+              fontWeight: 'normal', 
               color: '#1f2937',
               margin: 0,
               marginBottom: '4px'
@@ -262,7 +311,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
               background: '#FFF8E5',
               cursor: 'pointer',
               fontSize: '13px',
-              fontWeight: '500',
+              fontWeight: 'normal',
               color: '#92400E'
             }}
           >
@@ -329,7 +378,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                     textAlign: 'left',
                     borderBottom: '2px solid #e5e7eb',
                     color: '#1f2937',
-                    fontWeight: '600',
+                    fontWeight: 'normal',
                     width: '100px'
                   }}>
                     Khung giờ
@@ -344,7 +393,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                         borderBottom: '2px solid #e5e7eb',
                         background: isToday ? '#FFF4CC' : '#FFF8E5',
                         color: '#1f2937',
-                        fontWeight: '600',
+                        fontWeight: 'normal',
                         minWidth: '100px'
                       }}>
                         <div>{dayName}</div>
@@ -362,7 +411,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                   <td style={{ 
                     padding: '16px 12px',
                     borderBottom: '1px solid #e5e7eb',
-                    fontWeight: '500',
+                    fontWeight: 'normal',
                     color: '#374151'
                   }}>
                     Sáng
@@ -393,11 +442,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                         {slots.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             {slots.map(slot => {
-                              const slotDate = new Date(slot.workDate);
-                              const now = new Date();
-                              slotDate.setHours(0,0,0,0);
-                              now.setHours(0,0,0,0);
-                              const isPast = slotDate < now;
+                              const isPast = isSlotPassed(slot);
                               
                               return (
                               <div
@@ -410,7 +455,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                                   border: `1px solid ${isPast ? '#d1d5db' : (slot.isAvailable ? '#10B981' : '#EF4444')}`,
                                   fontSize: '12px',
                                   color: isPast ? '#9ca3af' : (slot.isAvailable ? '#065F46' : '#991B1B'),
-                                  fontWeight: '500',
+                                  fontWeight: 'normal',
                                   opacity: isPast ? 0.6 : 1,
                                   textDecoration: isPast ? 'line-through' : 'none',
                                   cursor: isPast ? 'not-allowed' : 'pointer',
@@ -423,9 +468,9 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                                 onMouseLeave={(e) => {
                                   e.currentTarget.style.transform = 'scale(1)';
                                 }}
-                                title={isPast ? 'Đã qua' : 'Click để chỉnh sửa'}
+                                title={isPast ? 'Đã qua giờ' : 'Click để chỉnh sửa'}
                               >
-                                {slot.isAvailable ? '✓' : '✗'} {slot.slotTime || 'N/A'}
+                                {slot.isAvailable ? '✓' : '✗'} {formatSlotTime(slot.slotTime) || 'N/A'}
                                 {!isPast && (
                                   <Edit2 size={10} style={{ 
                                     position: 'absolute', 
@@ -451,7 +496,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                   <td style={{ 
                     padding: '16px 12px',
                     borderBottom: '1px solid #e5e7eb',
-                    fontWeight: '500',
+                    fontWeight: 'normal',
                     color: '#374151'
                   }}>
                     Chiều
@@ -475,11 +520,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                         {slots.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                             {slots.map(slot => {
-                              const slotDate = new Date(slot.workDate);
-                              const now = new Date();
-                              slotDate.setHours(0,0,0,0);
-                              now.setHours(0,0,0,0);
-                              const isPast = slotDate < now;
+                              const isPast = isSlotPassed(slot);
                               
                               return (
                               <div
@@ -492,7 +533,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                                   border: `1px solid ${isPast ? '#d1d5db' : (slot.isAvailable ? '#10B981' : '#EF4444')}`,
                                   fontSize: '12px',
                                   color: isPast ? '#9ca3af' : (slot.isAvailable ? '#065F46' : '#991B1B'),
-                                  fontWeight: '500',
+                                  fontWeight: 'normal',
                                   opacity: isPast ? 0.6 : 1,
                                   textDecoration: isPast ? 'line-through' : 'none',
                                   cursor: isPast ? 'not-allowed' : 'pointer',
@@ -505,9 +546,9 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                                 onMouseLeave={(e) => {
                                   e.currentTarget.style.transform = 'scale(1)';
                                 }}
-                                title={isPast ? 'Đã qua' : 'Click để chỉnh sửa'}
+                                title={isPast ? 'Đã qua giờ' : 'Click để chỉnh sửa'}
                               >
-                                {slot.isAvailable ? '✓' : '✗'} {slot.slotTime || 'N/A'}
+                                {slot.isAvailable ? '✓' : '✗'} {formatSlotTime(slot.slotTime) || 'N/A'}
                                 {!isPast && (
                                   <Edit2 size={10} style={{ 
                                     position: 'absolute', 
@@ -585,7 +626,7 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
               marginTop: '20px'
             }}>
               <Calendar size={48} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-              <div style={{ fontSize: '14px', fontWeight: '500', marginBottom: '4px' }}>
+              <div style={{ fontSize: '14px', fontWeight: 'normal', marginBottom: '4px' }}>
                 Chưa có lịch làm việc
               </div>
               <div style={{ fontSize: '13px' }}>
@@ -626,12 +667,17 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
               justifyContent: 'space-between'
             }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'normal', color: '#111827' }}>
                   Chỉnh sửa Slot
                 </h3>
                 <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#6b7280' }}>
-                  {editingSlot.slotTime} - {new Date(editingSlot.workDate).toLocaleDateString('vi-VN')}
+                  {formatSlotTime(editingSlot.slotTime)} - {new Date(editingSlot.workDate).toLocaleDateString('vi-VN')}
                 </p>
+                {isSlotPassed(editingSlot) && (
+                  <p style={{ margin: '8px 0 0 0', fontSize: '13px', color: '#EF4444', fontWeight: 'normal' }}>
+                    ⚠️ Slot này đã qua giờ, không thể chỉnh sửa
+                  </p>
+                )}
               </div>
               <button
                 onClick={() => setShowEditModal(false)}
@@ -655,12 +701,13 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
             <div style={{ padding: '20px' }}>
               {/* Status */}
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 'normal', color: '#374151', marginBottom: '8px' }}>
                   Trạng thái
                 </label>
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <button
-                    onClick={() => setEditIsAvailable(true)}
+                    onClick={() => !isSlotPassed(editingSlot) && setEditIsAvailable(true)}
+                    disabled={isSlotPassed(editingSlot)}
                     style={{
                       flex: 1,
                       padding: '12px',
@@ -668,15 +715,17 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                       border: editIsAvailable ? '2px solid #10B981' : '1px solid #d1d5db',
                       background: editIsAvailable ? '#D1FAE5' : 'white',
                       color: editIsAvailable ? '#065F46' : '#374151',
-                      fontWeight: '500',
-                      cursor: 'pointer',
+                      fontWeight: 'normal',
+                      cursor: isSlotPassed(editingSlot) ? 'not-allowed' : 'pointer',
+                      opacity: isSlotPassed(editingSlot) ? 0.5 : 1,
                       transition: 'all 0.2s'
                     }}
                   >
                     ✓ Sẵn sàng
                   </button>
                   <button
-                    onClick={() => setEditIsAvailable(false)}
+                    onClick={() => !isSlotPassed(editingSlot) && setEditIsAvailable(false)}
+                    disabled={isSlotPassed(editingSlot)}
                     style={{
                       flex: 1,
                       padding: '12px',
@@ -684,8 +733,9 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                       border: !editIsAvailable ? '2px solid #EF4444' : '1px solid #d1d5db',
                       background: !editIsAvailable ? '#FEE2E2' : 'white',
                       color: !editIsAvailable ? '#991B1B' : '#374151',
-                      fontWeight: '500',
-                      cursor: 'pointer',
+                      fontWeight: 'normal',
+                      cursor: isSlotPassed(editingSlot) ? 'not-allowed' : 'pointer',
+                      opacity: isSlotPassed(editingSlot) ? 0.5 : 1,
                       transition: 'all 0.2s'
                     }}
                   >
@@ -696,12 +746,13 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
 
               {/* Notes */}
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: 'normal', color: '#374151', marginBottom: '8px' }}>
                   Ghi chú
                 </label>
                 <textarea
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
+                  disabled={isSlotPassed(editingSlot)}
                   placeholder="Ví dụ: Nghỉ phép, Đào tạo..."
                   rows={3}
                   style={{
@@ -711,7 +762,9 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                     borderRadius: '8px',
                     fontSize: '14px',
                     boxSizing: 'border-box',
-                    resize: 'vertical'
+                    resize: 'vertical',
+                    opacity: isSlotPassed(editingSlot) ? 0.5 : 1,
+                    cursor: isSlotPassed(editingSlot) ? 'not-allowed' : 'text'
                   }}
                 />
               </div>
@@ -720,31 +773,35 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button
                   onClick={handleUpdateSlot}
+                  disabled={isSlotPassed(editingSlot)}
                   style={{
                     flex: 1,
                     padding: '12px',
-                    background: '#FFD875',
+                    background: isSlotPassed(editingSlot) ? '#D1D5DB' : '#FFD875',
                     border: 'none',
                     borderRadius: '8px',
                     color: 'white',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    fontSize: '14px'
+                    fontWeight: 'normal',
+                    cursor: isSlotPassed(editingSlot) ? 'not-allowed' : 'pointer',
+                    fontSize: '14px',
+                    opacity: isSlotPassed(editingSlot) ? 0.6 : 1
                   }}
                 >
                   Lưu thay đổi
                 </button>
                 <button
                   onClick={() => handleDeleteSlot(editingSlot.technicianTimeSlotId)}
+                  disabled={isSlotPassed(editingSlot)}
                   style={{
                     padding: '12px 20px',
                     background: 'white',
                     border: '1px solid #EF4444',
                     borderRadius: '8px',
                     color: '#EF4444',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    fontSize: '14px'
+                    fontWeight: 'normal',
+                    cursor: isSlotPassed(editingSlot) ? 'not-allowed' : 'pointer',
+                    fontSize: '14px',
+                    opacity: isSlotPassed(editingSlot) ? 0.5 : 1
                   }}
                 >
                   Xóa

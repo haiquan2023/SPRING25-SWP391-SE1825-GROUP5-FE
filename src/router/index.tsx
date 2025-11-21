@@ -27,6 +27,7 @@ const PaymentSuccess = lazy(() => import('@/views/PaymentSuccess'))
 const PaymentCancel = lazy(() => import('@/views/PaymentCancel'))
 const PaymentCallback = lazy(() => import('@/views/PaymentCallback'))
 const OrderConfirmationPage = lazy(() => import('../views/OrderConfirmationPage'))
+const MaintenanceCompletion = lazy(() => import('@/components/booking/MaintenanceCompletion'))
 const Login = lazy(() => import('@/views/auth/Login'))
 const Register = lazy(() => import('@/views/auth/Register'))
 const ForgotPasswordRequest = lazy(() => import('../views/auth/ForgotPasswordRequest'))
@@ -81,6 +82,7 @@ const router = createBrowserRouter([
       { path: 'confirm-order', element: <RequireEmailVerified>{suspense(<OrderConfirmationPage />)}</RequireEmailVerified> },
       { path: 'booking-success', element: suspense(<BookingSuccess />) },
       { path: 'payment-success', element: suspense(<PaymentSuccess />) },
+      { path: 'maintenance-completion/:bookingId', element: suspense(<MaintenanceCompletion />) },
       { path: 'payment-cancel', element: suspense(<PaymentCancel />) },
       { path: 'payment-callback', element: suspense(<PaymentCallback />) },
       { path: 'payment/result', element: suspense(<PaymentCallback />) },
