@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
 import { removeFromCart, updateQuantity, clearCart, setCartItems, setCartId } from '@/store/cartSlice'
-import { CartService, CustomerService, OrderService, CenterService } from '@/services'
+import { CartService, CustomerService, OrderService, CenterService, PartService } from '@/services'
 import type { Center } from '@/services/centerService'
 import toast from 'react-hot-toast'
 import {
@@ -66,12 +66,29 @@ export default function Cart() {
     }).format(price)
   }
 
-  const handleQuantityChange = (id: string, newQuantity: number) => {
+  const handleQuantityChange = async (id: string, newQuantity: number) => {
+    const item = cart.items.find(it => String(it.id) === id)
+    if (!item) return
+
     if (newQuantity <= 0) {
       dispatch(removeFromCart({ id, userId: auth.user?.id ?? null }))
-    } else {
-      dispatch(updateQuantity({ id, quantity: newQuantity, userId: auth.user?.id ?? null }))
+      return
     }
+
+    try {
+      const centerId = item.fulfillmentCenterId
+      const availability = await PartService.checkPartAvailability(Number(item.id), newQuantity, centerId)
+      if (!availability.success || availability.available === false || (availability.availableQuantity !== undefined && availability.availableQuantity < newQuantity)) {
+        const available = availability.availableQuantity ?? 0
+        toast.error(`Không đủ hàng tại chi nhánh đã chọn. Hiện còn ${available} sản phẩm.`)
+        return
+      }
+    } catch (error) {
+      toast.error('Không thể kiểm tra tồn kho. Vui lòng thử lại sau.')
+      return
+    }
+
+    dispatch(updateQuantity({ id, quantity: newQuantity, userId: auth.user?.id ?? null }))
   }
 
   const handleRemoveItem = (id: string) => {
@@ -353,14 +370,14 @@ export default function Cart() {
                     <div className="quantity-controls">
                       <button
                         className="quantity-btn"
-                        onClick={() => handleQuantityChange(String(item.id), item.quantity - 1)}
+                        onClick={() => { void handleQuantityChange(String(item.id), item.quantity - 1) }}
                       >
                         -
                       </button>
                       <span className="quantity">{item.quantity}</span>
                       <button
                         className="quantity-btn"
-                        onClick={() => handleQuantityChange(String(item.id), item.quantity + 1)}
+                        onClick={() => { void handleQuantityChange(String(item.id), item.quantity + 1) }}
                       >
                         +
                       </button>

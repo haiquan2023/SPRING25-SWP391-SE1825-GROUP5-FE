@@ -144,6 +144,7 @@ const router = createBrowserRouter([
       { path: 'reminders', element: suspense(<AdminDashboard />) },
       { path: 'feedback', element: suspense(<AdminDashboard />) },
       { path: 'staff', element: suspense(<AdminDashboard />) },
+      { path: 'users', element: suspense(<AdminDashboard />) },
       { path: 'services', element: suspense(<AdminDashboard />) },
       { path: 'parts-management', element: suspense(<AdminDashboard />) },
       { path: 'inventory', element: suspense(<AdminDashboard />) },

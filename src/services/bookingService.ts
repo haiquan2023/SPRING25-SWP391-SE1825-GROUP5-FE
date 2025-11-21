@@ -204,6 +204,15 @@ export interface BookingDetail {
   parts?: BookingPart[]
   checklist?: BookingChecklistItem[]
   history?: BookingHistoryItem[]
+  maintenanceChecklist?: MaintenanceChecklistData
+}
+
+export interface MaintenanceChecklistData {
+  checklistId: number
+  status: string
+  createdAt: string
+  updatedAt: string
+  items: MaintenanceChecklistItem[]
 }
 
 export interface BookingServiceDetail {
@@ -467,46 +476,14 @@ export const BookingService = {
           token = localStorage.getItem('authToken') || localStorage.getItem('token')
         }
       } catch (e) {
-        console.warn('Could not check token from localStorage:', e)
+        // Ignore localStorage errors
       }
 
-      console.log('📤 Calling approveBookingPart API:', {
-        url,
-        fullUrl: `${import.meta.env.VITE_API_BASE_URL || 'https://localhost:5001/api'}${url}`,
-        method: 'PUT',
-        bookingId,
-        workOrderPartId,
-        hasToken: !!token,
-        tokenPreview: token ? `${token.substring(0, 20)}...` : 'NO TOKEN'
-      })
-
       const { data } = await api.put(url)
-
-      console.log('✅ approveBookingPart response:', data)
-
       return data
     } catch (error: any) {
-      console.error('❌ approveBookingPart error:', {
-        error,
-        response: error?.response,
-        status: error?.response?.status,
-        statusText: error?.response?.statusText,
-        data: error?.response?.data,
-        message: error?.message,
-        config: {
-          url: error?.config?.url,
-          baseURL: error?.config?.baseURL,
-          method: error?.config?.method,
-          headers: error?.config?.headers ? {
-            ...error.config.headers,
-            Authorization: error.config.headers.Authorization ? 'Bearer ***' : 'MISSING'
-          } : 'NO HEADERS'
-        }
-      })
-
       // Kiểm tra lỗi authentication
       if (error?.response?.status === 401 || error?.response?.status === 403) {
-        console.error('🔒 Authentication error - Token may be missing or invalid')
         return {
           success: false,
           message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
@@ -515,9 +492,6 @@ export const BookingService = {
 
       // Log chi tiết error message từ backend
       const backendMessage = error?.response?.data?.message || error?.response?.data?.error
-      if (backendMessage) {
-        console.error('📋 Backend error message:', backendMessage)
-      }
 
       return {
         success: false,

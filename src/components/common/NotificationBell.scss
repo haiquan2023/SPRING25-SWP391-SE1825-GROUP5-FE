@@ -9,6 +9,8 @@
     justify-content: center;
     width: 44px;
     height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border: none;
     background: transparent;
     color: #1e293b;
@@ -17,6 +19,12 @@
     transition: all 0.2s ease;
     font-family: 'Poppins', sans-serif;
     flex-shrink: 0;
+
+    svg {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+    }
 
     &:hover {
       background: transparent;

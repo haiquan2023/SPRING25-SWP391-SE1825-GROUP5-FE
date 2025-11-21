@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search,
   Eye,
@@ -21,27 +21,42 @@ import {
   Settings,
   CheckCircle,
   Plus,
+  ChevronDown,
+  ChevronUp,
+  Phone,
+  Mail,
+  DollarSign,
 } from "lucide-react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import toast from 'react-hot-toast';
 import { BookingService, AdminBookingSummary, GetBookingsByCenterParams, GetAllBookingsForAdminParams, BookingDetail } from '@/services/bookingService';
 import { CenterService, Center } from '@/services/centerService';
 import { getStatusBadgeClass, getStatusLabel } from '@/utils/bookingStatus';
-import BookingDetailModal from './Booking/BookingDetailModal';
+// import BookingDetailModal from './Booking/BookingDetailModal'; // OLD - Replaced with expandable row
 import BookingStatusModal from './Booking/BookingStatusModal';
+import BookingExpandedDetails from './Booking/BookingExpandedDetails';
 import './BookingManagement.scss';
 
-export default function BookingManagement() {
+interface BookingManagementProps {
+  managerCenterId?: number;
+}
+
+export default function BookingManagement({ managerCenterId }: BookingManagementProps = {}) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterCenter, setFilterCenter] = useState<number | null>(0);
+  const [filterCenter, setFilterCenter] = useState<number | null>(managerCenterId || 0);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterFromDate, setFilterFromDate] = useState<string>("");
   const [filterToDate, setFilterToDate] = useState<string>("");
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [selectedBooking, setSelectedBooking] = useState<AdminBookingSummary | null>(null);
-  const [showDetailModal, setShowDetailModal] = useState(false);
+  // const [showDetailModal, setShowDetailModal] = useState(false); // REMOVED - Using expandable row
   const [showStatusModal, setShowStatusModal] = useState(false);
+
+  // Expandable row state
+  const [expandedBookingIds, setExpandedBookingIds] = useState<Set<number>>(new Set());
+  const [bookingDetails, setBookingDetails] = useState<Map<number, BookingDetail>>(new Map());
+  const [loadingDetails, setLoadingDetails] = useState<Set<number>>(new Set());
 
   const [bookings, setBookings] = useState<AdminBookingSummary[]>([]);
   const [centers, setCenters] = useState<Center[]>([]);
@@ -86,8 +101,10 @@ export default function BookingManagement() {
   }, [pageNumber, pageSize, filterCenter, filterStatus, filterFromDate, filterToDate, sortBy, sortOrder]);
 
   useEffect(() => {
-    fetchCenters();
-  }, []);
+    if (!managerCenterId) {
+      fetchCenters();
+    }
+  }, [managerCenterId]);
 
   // Keep selections in sync
   useEffect(() => {
@@ -182,13 +199,44 @@ export default function BookingManagement() {
     }
   };
 
-  const handleViewBooking = async (booking: AdminBookingSummary) => {
-    try {
-      setSelectedBooking(booking);
-      setShowDetailModal(true);
-    } catch (err) {
-      toast.error('Không thể tải chi tiết đặt lịch');
+  const toggleBookingExpand = async (bookingId: number) => {
+    const isExpanded = expandedBookingIds.has(bookingId);
+    
+    if (isExpanded) {
+      // Collapse
+      setExpandedBookingIds(prev => {
+        const next = new Set(prev);
+        next.delete(bookingId);
+        return next;
+      });
+    } else {
+      // Expand
+      setExpandedBookingIds(prev => new Set(prev).add(bookingId));
+      
+      // Fetch detail if not already loaded
+      if (!bookingDetails.has(bookingId)) {
+        setLoadingDetails(prev => new Set(prev).add(bookingId));
+        try {
+          const response = await BookingService.getBookingDetail(bookingId);
+          if (response.success && response.data) {
+            setBookingDetails(prev => new Map(prev).set(bookingId, response.data!));
+          }
+        } catch (err: any) {
+          toast.error('Không thể tải chi tiết đặt lịch');
+        } finally {
+          setLoadingDetails(prev => {
+            const next = new Set(prev);
+            next.delete(bookingId);
+            return next;
+          });
+        }
+      }
     }
+  };
+
+  const handleViewBooking = async (booking: AdminBookingSummary) => {
+    // Now toggles expand instead of modal
+    toggleBookingExpand(booking.bookingId);
   };
 
   const handleChangeStatus = (booking: AdminBookingSummary) => {
@@ -202,10 +250,6 @@ export default function BookingManagement() {
     fetchBookings();
   };
 
-  const handleDetailModalClose = () => {
-    setShowDetailModal(false);
-    setSelectedBooking(null);
-  };
 
   // Use centralized utilities from bookingStatus.ts (imported at top)
 
@@ -348,6 +392,7 @@ export default function BookingManagement() {
         </div>
 
         <div className="toolbar-filters">
+          {!managerCenterId && (
           <div className="pill-select" ref={centerRef} onClick={(e) => { e.stopPropagation(); setOpenCenterMenu(v => !v); }}>
             <MapPin size={14} className="icon" />
             <button type="button" className="pill-trigger">
@@ -374,6 +419,7 @@ export default function BookingManagement() {
               </ul>
             )}
           </div>
+          )}
 
           <div className="pill-select" ref={statusRef} onClick={(e) => { e.stopPropagation(); setOpenStatusMenu(v => !v); }}>
             <CheckCircle size={14} className="icon" />
@@ -463,9 +509,11 @@ export default function BookingManagement() {
                     <th>
                       <span className="th-inner"><Car size={16} className="th-icon" /> Xe</span>
                     </th>
+                    {!managerCenterId && (
                     <th>
                       <span className="th-inner"><MapPin size={16} className="th-icon" /> Trung tâm</span>
                     </th>
+                    )}
                     <th>
                       <span className="th-inner"><Wrench size={16} className="th-icon" /> Dịch vụ</span>
                     </th>
@@ -488,25 +536,39 @@ export default function BookingManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredBookings.map((booking, i) => (
-                    <tr
-                      key={booking.bookingId}
-                      onClick={() => handleViewBooking(booking)}
-                      style={{ animation: `slideInFromTop ${0.1 * (i + 1)}s ease-out forwards` }}
-                    >
-                      <td style={{ borderLeft: '1px solid #e5e7eb', borderRight: '1px solid #e5e7eb' }}>
-                        <div className="booking-id-cell">
-                          <input
-                            type="checkbox"
-                            className="users-checkbox"
-                            aria-label={`Chọn booking ${booking.bookingId}`}
-                            checked={selectedBookingIds.includes(booking.bookingId)}
-                            onChange={(e) => handleToggleOne(booking.bookingId, e.target.checked)}
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                          <span className="booking-id-cell__text">#{booking.bookingId}</span>
-                        </div>
-                      </td>
+                  {filteredBookings.map((booking, i) => {
+                    const isExpanded = expandedBookingIds.has(booking.bookingId);
+                    const detail = bookingDetails.get(booking.bookingId);
+                    const isLoading = loadingDetails.has(booking.bookingId);
+                    
+                    return (
+                      <React.Fragment key={booking.bookingId}>
+                        <tr
+                          onClick={() => handleViewBooking(booking)}
+                          style={{ 
+                            animation: `slideInFromTop ${0.1 * (i + 1)}s ease-out forwards`,
+                            cursor: 'pointer',
+                            background: isExpanded ? '#fffbeb' : 'transparent'
+                          }}
+                        >
+                          <td style={{ borderLeft: '1px solid #e5e7eb', borderRight: '1px solid #e5e7eb' }}>
+                            <div className="booking-id-cell" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <input
+                                type="checkbox"
+                                className="users-checkbox"
+                                aria-label={`Chọn booking ${booking.bookingId}`}
+                                checked={selectedBookingIds.includes(booking.bookingId)}
+                                onChange={(e) => handleToggleOne(booking.bookingId, e.target.checked)}
+                                onClick={(e) => e.stopPropagation()}
+                              />
+                              {isExpanded ? (
+                                <ChevronUp size={16} style={{ color: '#FFD875', flexShrink: 0 }} />
+                              ) : (
+                                <ChevronDown size={16} style={{ color: '#9ca3af', flexShrink: 0 }} />
+                              )}
+                              <span className="booking-id-cell__text">#{booking.bookingId}</span>
+                            </div>
+                          </td>
                       <td className="text-primary-bold">
                         <div>{booking.customerInfo.fullName}</div>
                         <div className="text-secondary" style={{ fontSize: '12px' }}>{booking.customerInfo.phoneNumber}</div>
@@ -514,9 +576,11 @@ export default function BookingManagement() {
                       <td className="text-secondary">
                         {booking.vehicleInfo.licensePlate} ({booking.vehicleInfo.modelName})
                       </td>
+                      {!managerCenterId && (
                       <td className="text-secondary">
                         {booking.centerInfo.centerName}
                       </td>
+                      )}
                       <td className="text-secondary">
                         {booking.serviceInfo.serviceName}
                       </td>
@@ -538,10 +602,14 @@ export default function BookingManagement() {
                           <button
                             type="button"
                             className="booking-action-btn"
-                            onClick={(e) => { e.stopPropagation(); handleViewBooking(booking); }}
-                            title="Xem chi tiết"
+                            onClick={(e) => { 
+                              e.stopPropagation(); 
+                              toggleBookingExpand(booking.bookingId);
+                            }}
+                            title={isExpanded ? "Thu gọn" : "Xem chi tiết"}
+                            style={{ color: isExpanded ? '#FFD875' : undefined }}
                           >
-                            <Eye size={16} />
+                            {isExpanded ? <ChevronUp size={16} /> : <Eye size={16} />}
                           </button>
                           <button
                             type="button"
@@ -555,7 +623,38 @@ export default function BookingManagement() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    
+                    {/* Details row - expanded */}
+                    {isExpanded && (
+                      <tr 
+                        className="expanded-row"
+                        style={{ 
+                          borderTop: '2px solid #FFD875',
+                          background: '#fffbeb',
+                          opacity: 1
+                        }}>
+                        <td 
+                          colSpan={managerCenterId ? 8 : 9} 
+                          style={{ 
+                            padding: 0, 
+                            borderLeft: '1px solid #e5e7eb', 
+                            borderRight: '1px solid #e5e7eb', 
+                            borderBottom: '1px solid #e5e7eb',
+                            background: '#fffbeb'
+                          }}
+                        >
+                          {isLoading ? (
+                              <div style={{ textAlign: 'center', padding: '40px', color: '#111', background: '#fffbeb', fontSize: '16px', fontWeight: '600' }}>
+                                Đang tải chi tiết...
+                              </div>
+                            ) : detail ? (
+                              <BookingExpandedDetails booking={booking} detail={detail} />
+                            ) : null}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                  )})}
                 </tbody>
               </table>
             </div>
@@ -636,18 +735,7 @@ export default function BookingManagement() {
         </div>
       </div>
 
-      {/* Detail Modal */}
-      {selectedBooking && (
-        <BookingDetailModal
-          isOpen={showDetailModal}
-          booking={selectedBooking}
-          onClose={handleDetailModalClose}
-          onChangeStatus={() => {
-            setShowDetailModal(false);
-            handleChangeStatus(selectedBooking);
-          }}
-        />
-      )}
+      {/* Detail Modal - REMOVED - Using expandable row instead */}
 
       {/* Status Change Modal */}
       {selectedBooking && (

@@ -594,6 +594,9 @@ export default function ServiceTemplateManagement() {
                     <span className="th"><FileText size={16} /> <span>Tên mẫu</span></span>
                   </th>
                   <th className="cm-th">
+                    <span className="th"><List size={15} /> <span>Danh mục</span></span>
+                  </th>
+                  <th className="cm-th">
                     <span className="th"><FileText size={15} /> <span>Mô tả</span></span>
                   </th>
                   <th className="cm-th">

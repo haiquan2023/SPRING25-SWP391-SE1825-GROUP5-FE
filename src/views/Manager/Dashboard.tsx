@@ -10,7 +10,10 @@ import {
   Users,
   FileText,
   Target,
-  Calendar
+  Calendar,
+  ShoppingCart,
+  Wrench,
+  MapPin
 } from 'lucide-react'
 import {
   DashboardOverview,
@@ -19,7 +22,9 @@ import {
   ReportsManagement
 } from '../../components/manager'
 import NotificationBell from '@/components/common/NotificationBell'
-import BookingManagement from '@/components/manager/BookingManagement'
+import WorkQueue from '@/components/technician/WorkQueue'
+import BookingManagement from '@/components/admin/BookingManagement'
+import OrdersManagement from '@/components/admin/OrdersManagement'
 import { CenterService } from '@/services/centerService'
 import './manager.scss'
 
@@ -29,24 +34,19 @@ export default function ManagerDashboard() {
   const user = useAppSelector(state => state.auth.user)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [activePage, setActivePage] = useState('reports')
-  const [showMobileMenu, setShowMobileMenu] = useState(false)
   const [centerName, setCenterName] = useState<string>('')
 
-  // Load center name from centerId
   useEffect(() => {
     const loadCenterName = async () => {
-      // Ưu tiên lấy từ user state nếu có
       if (user?.centerName) {
         setCenterName(user.centerName)
         return
       }
 
-      // Nếu không có centerName, load từ API bằng centerId
       if (user?.centerId) {
         try {
           const center = await CenterService.getCenterById(user.centerId)
           setCenterName(center.centerName)
-          // Cập nhật vào user state để lần sau không cần gọi API
           if (center.centerName && !user.centerName) {
             dispatch(updateUser({ centerName: center.centerName }))
           }
@@ -60,7 +60,7 @@ export default function ManagerDashboard() {
     }
 
     loadCenterName()
-  }, [user?.centerId, user?.centerName])
+  }, [user?.centerId, user?.centerName, dispatch])
 
   const handleLogout = () => {
     dispatch(logout())
@@ -74,7 +74,11 @@ export default function ManagerDashboard() {
       case 'staff':
         return <StaffManagement />
       case 'bookings':
-        return <BookingManagement />
+        return <BookingManagement managerCenterId={user?.centerId} />
+      case 'orders':
+        return <OrdersManagement managerCenterId={user?.centerId} />
+      case 'workqueue':
+        return <WorkQueue mode="staff" />
       case 'inventory':
         return <InventoryManagement />
       // settings tab removed
@@ -101,62 +105,36 @@ export default function ManagerDashboard() {
         zIndex: 1003,
         transition: 'left 0.3s ease'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button
-            onClick={() => setShowMobileMenu(!showMobileMenu)}
-            style={{
-              display: 'none',
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: '8px',
-              borderRadius: '4px',
-              color: 'var(--text-primary)'
-            }}
-            className="mobile-menu-btn"
-          >
-            <Menu size={20} />
-          </button>
-          <h1 style={{ 
-            fontSize: '20px', 
-            fontWeight: '600', 
-            color: 'var(--text-primary)',
-            margin: 0
-          }}>
-            {centerName || 'Chi nhánh'}
-          </h1>
+        <div style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '8px 16px',
+          background: '#FFF8E5',
+          borderRadius: '8px',
+          fontSize: '14px',
+          fontWeight: '300',
+          color: '#D4A017',
+          flexShrink: 1,
+          minWidth: 0,
+          overflow: 'hidden'
+        }}>
+          <MapPin size={16} style={{ flexShrink: 0 }} />
+          <span style={{ 
+            overflow: 'hidden', 
+            textOverflow: 'ellipsis', 
+            whiteSpace: 'nowrap' 
+          }}>{centerName || 'Chi nhánh'}</span>
         </div>
         
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <NotificationBell />
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 12px',
-            background: '#FFF8E5',
-            borderRadius: '8px',
-            cursor: 'pointer'
-          }}
-          onClick={handleLogout}
-          >
-            <div style={{
-              width: '32px',
-              height: '32px',
-              background: '#FFD875',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'white',
-              fontSize: '14px',
-              fontWeight: '600'
-            }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
+          <div className="manager-user-menu" onClick={handleLogout}>
+            <div className="manager-header-avatar">
               M
             </div>
             <span style={{ 
               fontSize: '14px', 
-              fontWeight: '500', 
+              fontWeight: '300', 
               color: 'var(--text-primary)'
             }}>
               Người dùng Quản lý
@@ -176,10 +154,19 @@ export default function ManagerDashboard() {
           position: 'fixed',
           height: '100vh',
           zIndex: 1004,
-          top: 0
+          top: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden'
         }}
       >
-        <div style={{ padding: '24px' }}>
+        {/* Scrollable Content */}
+        <div style={{ 
+          flex: 1,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          padding: sidebarCollapsed ? '16px 8px' : '24px'
+        }}>
           {/* Logo */}
           <div style={{ 
             display: 'flex', 
@@ -223,7 +210,7 @@ export default function ManagerDashboard() {
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ 
                 fontSize: '12px', 
-                fontWeight: '600', 
+                fontWeight: '300', 
                 color: 'var(--text-tertiary)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
@@ -237,12 +224,13 @@ export default function ManagerDashboard() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '12px 16px',
+                  justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                  padding: sidebarCollapsed ? '12px 8px' : '12px 16px',
                   borderRadius: '8px',
                   cursor: 'pointer',
                   color: activePage === 'reports' ? '#FFD875' : 'var(--text-secondary)',
                   background: activePage === 'reports' ? '#FFF8E5' : 'transparent',
-                  fontWeight: '500',
+                  fontWeight: '300',
                   marginBottom: '4px',
                   transition: 'all 0.2s ease'
                 }}
@@ -267,7 +255,7 @@ export default function ManagerDashboard() {
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ 
                 fontSize: '12px', 
-                fontWeight: '600', 
+                fontWeight: '300', 
                 color: 'var(--text-tertiary)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
@@ -278,7 +266,9 @@ export default function ManagerDashboard() {
               </h3>
               {[ 
                 { icon: Users, label: 'Nhân viên', page: 'staff' },
-                { icon: Calendar, label: 'Quản lý đặt lịch', page: 'bookings' },
+                { icon: Calendar, label: 'Đặt lịch', page: 'bookings' },
+                { icon: ShoppingCart, label: 'Đơn hàng', page: 'orders' },
+                { icon: Wrench, label: 'Hàng đợi công việc', page: 'workqueue' },
                 { icon: Target, label: 'Kho', page: 'inventory' }
               ].map((item, index) => (
                 <div 
@@ -287,7 +277,8 @@ export default function ManagerDashboard() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '12px 16px',
+                    justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                    padding: sidebarCollapsed ? '12px 4px' : '12px 16px',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     color: activePage === item.page ? '#FFD875' : 'var(--text-secondary)',
@@ -316,13 +307,18 @@ export default function ManagerDashboard() {
           </nav>
         </div>
 
-        {/* Sidebar Toggle */}
-        <div style={{ position: 'absolute', bottom: '24px', left: '0', right: '0', padding: '0 24px' }}>
+        {/* Sidebar Toggle - Fixed at bottom */}
+        <div style={{ 
+          padding: sidebarCollapsed ? '16px 12px' : '16px 24px',
+          borderTop: '1px solid #e5e7eb',
+          background: '#fff',
+          flexShrink: 0
+        }}>
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             style={{
               width: '100%',
-              padding: '12px 16px',
+              padding: sidebarCollapsed ? '10px' : '12px 16px',
               background: '#FFD875',
               border: 'none',
               borderRadius: '8px',
@@ -333,11 +329,12 @@ export default function ManagerDashboard() {
               justifyContent: 'center',
               gap: sidebarCollapsed ? '0' : '8px',
               fontSize: '14px',
-              fontWeight: '500',
-              transition: 'all 0.2s ease'
+              fontWeight: '300',
+              transition: 'all 0.2s ease',
+              minWidth: 0
             }}
           >
-            <Menu size={16} />
+            <Menu size={16} style={{ flexShrink: 0 }} />
             {!sidebarCollapsed && <span>Thu gọn</span>}
           </button>
         </div>

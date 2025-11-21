@@ -11,7 +11,8 @@ import {
   BarChart3,
   Package,
   QrCode,
-  MapPin
+  MapPin,
+  Users
 } from 'lucide-react'
 import InventoryPage from '@/components/staff/InventoryPage'
 import ServiceOrdersPage from '@/components/staff/ServiceOrdersPage'
@@ -26,6 +27,7 @@ import logoImage from '@/assets/images/10.webp'
 import WorkQueue from '@/components/technician/WorkQueue'
 import QRCheckIn from './QRCheckIn'
 import { StaffService } from '@/services/staffService'
+import StaffManagement from '@/components/manager/StaffManagement'
 
 export default function StaffDashboard() {
   const navigate = useNavigate()
@@ -75,12 +77,12 @@ export default function StaffDashboard() {
         return <QRCheckIn />
       case 'service-orders':
         return <ServiceOrdersPage />
-      case 'inventory':
-        return <InventoryPage />
       case 'technician-schedule':
         return <TechnicianSchedulePage />
       case 'create-booking':
         return <CreateBookingPage />
+      case 'technicians':
+        return <StaffManagement viewMode="technician-only" />
       case 'work-queue':
         return <WorkQueue mode="staff" />
       default:
@@ -120,8 +122,8 @@ export default function StaffDashboard() {
               color: 'var(--text-primary)'
             }}
             className="mobile-menu-btn"
-            title="Toggle mobile menu"
-            aria-label="Toggle mobile menu"
+            title="Mở/đóng menu trên di động"
+            aria-label="Mở hoặc đóng menu trên di động"
           >
             <Menu size={20} />
           </button>
@@ -131,7 +133,6 @@ export default function StaffDashboard() {
             color: 'var(--text-primary)',
             margin: 0
           }}>
-            Staff Panel
           </h1>
           {centerName && (
             <div style={{
@@ -186,7 +187,7 @@ export default function StaffDashboard() {
               fontWeight: '300',
               color: 'var(--text-primary)'
             }}>
-              Staff User
+              Nhân viên
             </span>
             <LogOut size={16} style={{ color: 'var(--text-tertiary)' }} />
           </div>
@@ -204,10 +205,11 @@ export default function StaffDashboard() {
           position: 'fixed',
           height: '100vh',
           zIndex: 1004,
-          top: 0
+          top: 0,
+          overflow: 'hidden'
         }}
       >
-        <div style={{ padding: '24px' }}>
+        <div style={{ padding: sidebarCollapsed ? '16px 8px' : '24px' }}>
           {/* Logo */}
           <div style={{
             display: 'flex',
@@ -235,10 +237,11 @@ export default function StaffDashboard() {
                   color: 'var(--text-primary)',
                   margin: '0'
                 }}>
-                  Staff Panel
+                  Bảng điều khiển nhân viên
                 </h1>
                 <p style={{
                   fontSize: '11px',
+                  fontWeight: '300',
                   color: 'var(--text-secondary)',
                   margin: '0'
                 }}>
@@ -267,7 +270,8 @@ export default function StaffDashboard() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '12px 16px',
+                  justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                  padding: sidebarCollapsed ? '12px 4px' : '12px 16px',
                   borderRadius: '8px',
                   cursor: 'pointer',
                   color: activePage === 'work-queue' ? 'var(--primary-500)' : 'var(--text-secondary)',
@@ -307,10 +311,10 @@ export default function StaffDashboard() {
               }}>
                 Quản lý
               </h3>
-              {[
+              {[/*{ icon: Package, label: 'Quản lý kho', page: 'inventory' },*/
                 { icon: QrCode, label: 'Quét mã Check-in', page: 'qr-checkin' },
-                { icon: Package, label: 'Quản lý kho', page: 'inventory' },
-                { icon: ClipboardList, label: 'Tạo booking', page: 'create-booking' }
+                { icon: ClipboardList, label: 'Tạo booking', page: 'create-booking' },
+                { icon: Users, label: 'Kỹ thuật viên', page: 'technicians' }
               ].map((item, index) => (
                 <div
                   key={index}
@@ -318,7 +322,8 @@ export default function StaffDashboard() {
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    padding: '12px 16px',
+                    justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                    padding: sidebarCollapsed ? '12px 4px' : '12px 16px',
                     borderRadius: '8px',
                     cursor: 'pointer',
                     color: activePage === item.page ? 'var(--primary-500)' : 'var(--text-secondary)',
@@ -352,7 +357,8 @@ export default function StaffDashboard() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '12px 16px',
+                  justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                  padding: sidebarCollapsed ? '12px 4px' : '12px 16px',
                   borderRadius: '8px',
                   cursor: 'pointer',
                   color: activePage === 'technician-schedule' ? 'var(--primary-500)' : 'var(--text-secondary)',
@@ -382,28 +388,33 @@ export default function StaffDashboard() {
           </nav>
         </div>
 
-        {/* Collapse Button */}
-        <button
-          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          style={{
-            position: 'absolute',
-            top: '24px',
-            right: '-12px',
-            width: '24px',
-            height: '24px',
-            background: 'var(--primary-500)',
-            border: 'none',
-            borderRadius: '50%',
-            color: 'white',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '12px'
-          }}
-        >
-          {sidebarCollapsed ? '→' : '←'}
-        </button>
+        {/* Sidebar Toggle */}
+        <div style={{ position: 'absolute', bottom: '16px', left: '0', right: '0', padding: sidebarCollapsed ? '0 12px' : '0 24px' }}>
+          <button
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            style={{
+              width: '100%',
+              padding: sidebarCollapsed ? '10px' : '12px 16px',
+              background: '#FFD875',
+              border: 'none',
+              borderRadius: '8px',
+              color: 'white',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: sidebarCollapsed ? '0' : '8px',
+              fontSize: '14px',
+              fontWeight: '500',
+              transition: 'all 0.2s ease',
+              minWidth: 0,
+              flexShrink: 0
+            }}
+          >
+            <Menu size={16} style={{ flexShrink: 0 }} />
+            {!sidebarCollapsed && <span>Thu gọn</span>}
+          </button>
+        </div>
       </div>
 
       {/* Main Content */}

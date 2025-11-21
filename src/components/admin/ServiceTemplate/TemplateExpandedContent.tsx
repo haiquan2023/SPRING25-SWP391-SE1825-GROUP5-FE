@@ -138,10 +138,9 @@ export const TemplateExpandedContent: React.FC<TemplateExpandedContentProps> = (
                     style={{ cursor: 'pointer' }}
                   />
                 </th>
-                <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb' }}>Tên phụ tùng</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb' }}>Mã số</th>
-                <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb' }}>Thương hiệu</th>
-                <th style={{ padding: '12px', textAlign: 'right', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb' }}>Giá</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb' }}>Danh mục</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb' }}>Mô tả</th>
+                <th style={{ padding: '12px', textAlign: 'center', fontSize: '14px', fontWeight: '600', borderBottom: '1px solid #e5e7eb', width: '120px' }}>Hành động</th>
               </tr>
             </thead>
             <tbody>
@@ -155,11 +154,24 @@ export const TemplateExpandedContent: React.FC<TemplateExpandedContentProps> = (
                       style={{ cursor: 'pointer' }}
                     />
                   </td>
-                  <td style={{ padding: '12px', fontSize: '14px' }}>{item.partName || 'N/A'}</td>
-                  <td style={{ padding: '12px', fontSize: '14px' }}>{item.partNumber || 'N/A'}</td>
-                  <td style={{ padding: '12px', fontSize: '14px' }}>{item.brand || 'N/A'}</td>
-                  <td style={{ padding: '12px', fontSize: '14px', textAlign: 'right' }}>
-                    {item.price ? `${item.price.toLocaleString('vi-VN')} VND` : 'N/A'}
+                  <td style={{ padding: '12px', fontSize: '14px' }}>{item.categoryName || item.partName || 'N/A'}</td>
+                  <td style={{ padding: '12px', fontSize: '14px', color: '#6b7280' }}>{(item as any).description || 'Không có mô tả'}</td>
+                  <td style={{ padding: '12px', textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveParts([item.partId])}
+                      style={{
+                        padding: '6px 10px',
+                        fontSize: '13px',
+                        borderRadius: '6px',
+                        border: '1px solid #ef4444',
+                        background: '#fff',
+                        color: '#ef4444',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Xóa
+                    </button>
                   </td>
                 </tr>
               ))}

@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Download,
   CheckCircle,
+  MapPin,
 } from "lucide-react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import toast from 'react-hot-toast';
@@ -24,7 +25,11 @@ import './BookingManagement.scss'; // Reuse booking styles
 import OrderItemsTable from './Orders/OrderItemsTable';
 import './Orders/OrdersManagement.scss';
 
-export default function OrdersManagement() {
+interface OrdersManagementProps {
+  managerCenterId?: number;
+}
+
+export default function OrdersManagement({ managerCenterId }: OrdersManagementProps = {}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterFromDate, setFilterFromDate] = useState<string>("");
@@ -76,6 +81,9 @@ export default function OrdersManagement() {
     try {
       setLoading(true);
       setError(null);
+      
+      // If manager, filter by centerId
+      const centerIdParam = managerCenterId || undefined;
 
       const params = {
         pageNumber,
@@ -147,6 +155,15 @@ export default function OrdersManagement() {
             totalCountValue = ordersData.length;
           }
         }
+      }
+
+      // Filter by manager's centerId if provided
+      if (managerCenterId && ordersData.length > 0) {
+        ordersData = ordersData.filter(order => 
+          order.fulfillmentCenterId === managerCenterId ||
+          order.FulfillmentCenterId === managerCenterId
+        );
+        totalCountValue = ordersData.length;
       }
 
       // debug removed
@@ -544,6 +561,13 @@ export default function OrdersManagement() {
                         <User size={16} className="th-icon" /> Khách hàng
                       </span>
                     </th>
+                    {!managerCenterId && (
+                    <th>
+                      <span className="th-inner">
+                        <MapPin size={16} className="th-icon" /> Chi nhánh
+                      </span>
+                    </th>
+                    )}
                     <th>
                       <span className="th-inner">
                         <DollarSign size={16} className="th-icon" /> Tổng tiền
@@ -584,6 +608,7 @@ export default function OrdersManagement() {
                     const customerName = order.customerName || order.customer?.fullName || order.CustomerName || order.customerName || order.Customer?.FullName || 'N/A';
                     const customerEmail = order.customerEmail || order.customer?.email || order.CustomerEmail || order.customerEmail || order.Customer?.Email || '';
                     const customerPhone = order.customerPhone || order.customer?.phoneNumber || order.CustomerPhone || order.customerPhone || order.Customer?.PhoneNumber || '';
+                    const fulfillmentCenterName = order.fulfillmentCenterName || order.FulfillmentCenterName || 'N/A';
                     const totalAmount = order.totalAmount || order.total || order.TotalAmount || order.Total || order.totalPrice || order.TotalPrice || 0;
                     const status = order.status || order.Status || order.orderStatus || order.OrderStatus || 'PENDING';
                     const createdAt = order.createdAt || order.CreatedAt || order.createdDate || order.CreatedDate || order.orderDate || order.OrderDate || '';
@@ -607,6 +632,11 @@ export default function OrdersManagement() {
                               <div className="text-secondary" style={{ fontSize: '12px' }}>{customerPhone}</div>
                             )}
                           </td>
+                          {!managerCenterId && (
+                          <td className="text-secondary">
+                            {fulfillmentCenterName}
+                          </td>
+                          )}
                           <td className="text-primary-bold">
                             {formatPrice(totalAmount)}
                           </td>
@@ -639,7 +669,7 @@ export default function OrdersManagement() {
                           const items = orderId ? orderItemsById[Number(orderId)] : undefined;
                           return (
                             <tr className="expanded-row">
-                              <td colSpan={7} style={{ background: '#fafafa' }}>
+                              <td colSpan={7} style={{ background: '#ffffff' }}>
                                 <div style={{ padding: '12px 16px' }}>
                                   <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 8 }}>
                                     Sản phẩm trong đơn #{orderId}
@@ -653,75 +683,13 @@ export default function OrdersManagement() {
 
                                     return (
                                       <div className="orders-expand">
-                                        <div className="orders-expand__section">
-                                          <div className="orders-expand__title">Thông tin đơn hàng</div>
-                                          <div className="orders-expand__grid">
-                                            <div className="orders-expand__field">
-                                              <div className="label">Mã đơn</div>
-                                              <div className="value">#{orderId}</div>
-                                            </div>
-                                            <div className="orders-expand__field">
-                                              <div className="label">Khách hàng</div>
-                                              <div className="value">{customerDisplay}</div>
-                                            </div>
-                                            <div className="orders-expand__field">
-                                              <div className="label">Trạng thái</div>
-                                              <div className="value">{statusLabel}</div>
-                                            </div>
-                                            <div className="orders-expand__field">
-                                              <div className="label">Tổng tiền</div>
-                                              <div className="value">{totalDisplay}</div>
-                                            </div>
-                                            <div className="orders-expand__field">
-                                              <div className="label">Chi nhánh</div>
-                                              <div className="value">{fulfillmentCenterName}</div>
-                                            </div>
-                                            <div className="orders-expand__field">
-                                              <div className="label">Ngày tạo</div>
-                                              <div className="value">{formatDateTime(createdAt)}</div>
-                                            </div>
-                                          </div>
-                                        </div>
-
-                                        <div className="orders-expand__section">
-                                          <div className="orders-expand__title">Danh sách sản phẩm</div>
-                                          <div className="orders-expand__items">
-                                            {isLoadingItems ? (
-                                              <div className="orders-expand__skeleton">
-                                                <div className="skeleton-row" />
-                                                <div className="skeleton-row" />
-                                                <div className="skeleton-row" />
-                                              </div>
-                                            ) : (!items || items.length === 0) ? (
-                                              <div className="orders-expand__empty">Không có sản phẩm</div>
-                                            ) : (
-                                              (items || []).map((it: any, idx: number) => {
-                                                const partId = it.partId || it.PartId || it.id || it.Id || idx + 1;
-                                                const name = it.partName || it.PartName || it.name || it.Name || `Item #${idx + 1}`;
-                                                const qty = it.quantity || it.Quantity || it.qty || 0;
-                                                const unit = it.unitPrice || it.UnitPrice || it.price || it.Price || 0;
-                                                const number = it.partNumber || it.PartNumber || '';
-                                                const brand = it.brand || it.Brand || '';
-                                                return (
-                                                  <div key={`${orderId}-${partId}-${idx}`} className="orders-expand__item">
-                                                    <div className="item-left">
-                                                      <div className="item-title">{name}</div>
-                                                      <div className="item-meta">
-                                                        <span className="meta">Mã SP: {number || '-'}</span>
-                                                        <span className="dot">•</span>
-                                                        <span className="meta">Thương hiệu: {brand || '-'}</span>
-                                                      </div>
-                                                    </div>
-                                                    <div className="item-right">
-                                                      <div className="meta">SL: <strong>{qty}</strong></div>
-                                                      <div className="price">{formatPrice(unit)}</div>
-                                                    </div>
-                                                  </div>
-                                                );
-                                              })
-                                            )}
-                                          </div>
-                                        </div>
+                                        <OrderItemsTable
+                                          orderId={orderId}
+                                          items={items || []}
+                                          isLoading={isLoadingItems}
+                                          fulfillmentCenterName={fulfillmentCenterName}
+                                          totalAmount={totalAmount}
+                                        />
                                       </div>
                                     );
                                   })()}

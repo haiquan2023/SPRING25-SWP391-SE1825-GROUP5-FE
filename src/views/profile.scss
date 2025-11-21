@@ -247,6 +247,8 @@
   align-items: center;
   gap: 6px;
   white-space: nowrap;          /* prevent label wrapping */
+  font-weight: 300;
+  font-size: 13px;
 }
 
 .profile-v2__tab.active {
@@ -257,8 +259,6 @@
 .profile-v2__section-wrapper {
   padding-top: 16px;
 }
-
-.profile-v2__section { }
 
 .profile-v2__empty {
   padding: 24px;

@@ -22,13 +22,21 @@ import {
   EyeOff,
   SlidersHorizontal,
   Lock,
-  Shield
+  Shield,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react'
 import { ManagerService, Employee, AvailableUser } from '@/services/managerService'
 import { useAppSelector } from '@/store/hooks'
 import toast from 'react-hot-toast'
+import TechnicianScheduleView from './TechnicianScheduleView'
+import { CreateDayScheduleModal, CreateWeekScheduleModal } from './CreateScheduleModals'
 
-export default function StaffManagement() {
+interface StaffManagementProps {
+  viewMode?: 'all' | 'technician-only';
+}
+
+export default function StaffManagement({ viewMode = 'all' }: StaffManagementProps = {}) {
   const { user } = useAppSelector((state) => state.auth)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(false)
@@ -48,6 +56,12 @@ export default function StaffManagement() {
   const [assigning, setAssigning] = useState(false)
   // Selection for main table
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([])
+  // Expanded technician schedule state
+  const [expandedTechnicianId, setExpandedTechnicianId] = useState<number | null>(null)
+  // Schedule creation modals
+  const [showDayScheduleModal, setShowDayScheduleModal] = useState(false)
+  const [showWeekScheduleModal, setShowWeekScheduleModal] = useState(false)
+  const [selectedTechnician, setSelectedTechnician] = useState<{ id: number, name: string } | null>(null)
 
   useEffect(() => {
     loadEmployees()
@@ -70,6 +84,35 @@ export default function StaffManagement() {
       if (response.success) {
         // Fallback filter on FE in case BE doesn't filter as expected
         let list = response.data.employees || []
+        
+        // Filter based on viewMode
+        if (viewMode === 'technician-only') {
+          // Chỉ hiển thị TECHNICIAN
+          list = list.filter(emp => {
+            const role = (emp.role || emp.type || '').toUpperCase();
+            return role === 'TECHNICIAN';
+          });
+        } else {
+          // Bỏ Manager/Staff Manager khỏi danh sách
+          list = list.filter(emp => {
+            const role = (emp.role || emp.type || '').toUpperCase();
+            const email = (emp.email || '').toLowerCase();
+            const fullName = (emp.fullName || '').toLowerCase();
+            
+            // Loại bỏ nếu:
+            // 1. Role là MANAGER
+            // 2. Email chứa "manager" (manager1@, manager2@...)
+            const isManager = role === 'MANAGER' 
+              || role === 'STAFF MANAGER' 
+              || role === 'STAFFMANAGER'
+              || email.includes('manager@')
+              || email.startsWith('manager')
+              || (email.includes('manager') && email.includes('@evservice'));
+            
+            return !isManager;
+          });
+        }
+        
         if (filterRole !== 'all') {
           const roleKey = (filterRole || '').toUpperCase()
           list = list.filter(emp => (emp.type?.toUpperCase?.() === roleKey) || (emp.role?.toUpperCase?.() === roleKey))
@@ -363,33 +406,57 @@ export default function StaffManagement() {
                       Đánh giá
                     </span>
                   </th>
+                  <th style={{ textAlign: 'center', padding: '14px 16px', fontSize: '12px', fontWeight: '700', color: 'var(--text-secondary)' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                      <Calendar size={14} style={{ color: '#94A3B8' }} />
+                      Thao tác
+                    </span>
+                  </th>
               </tr>
             </thead>
             <tbody>
-                {employees.map((employee, index) => (
+                {employees.map((employee, index) => {
+                  const isTechnician = employee.role === 'TECHNICIAN';
+                  const isExpanded = isTechnician && expandedTechnicianId === employee.technicianId;
+                  
+                  return (
+                  <>
                   <tr 
                     key={employee.userId}
                     style={{ 
                       borderBottom: 'none',
                       transition: 'background 0.2s ease',
-                      background: index % 2 === 0 ? '#FFFFFF' : '#F8FAFC'
+                      background: index % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                      cursor: isTechnician ? 'pointer' : 'default'
+                    }}
+                    onClick={() => {
+                      if (isTechnician && employee.technicianId) {
+                        setExpandedTechnicianId(isExpanded ? null : employee.technicianId);
+                      }
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#FFFDF6'
+                      e.currentTarget.style.background = isTechnician ? '#FFFDF6' : '#F9FAFB'
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.background = index % 2 === 0 ? '#FFFFFF' : '#F8FAFC'
                     }}
                   >
                     <td style={{ padding: '6px 10px', textAlign: 'left' }}>
-                    <p style={{ 
-                      fontSize: '14px', 
-                      fontWeight: '500', 
-                      color: 'var(--text-primary)',
-                      margin: '0'
-                    }}>
-                      {employee.fullName}
-                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
+                      <p style={{ 
+                        fontSize: '14px', 
+                        fontWeight: '500', 
+                        color: 'var(--text-primary)',
+                        margin: '0'
+                      }}>
+                        {employee.fullName}
+                      </p>
+                      {isTechnician && (
+                        <div style={{ color: '#FFD875', flexShrink: 0 }}>
+                          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </div>
+                      )}
+                    </div>
                   </td>
                   {/* Email */}
                   <td style={{ padding: '6px 10px', textAlign: 'left', color: 'var(--text-secondary)', fontSize: '14px' }}>
@@ -445,8 +512,74 @@ export default function StaffManagement() {
                       <span style={{ fontSize: '14px', color: '#9CA3AF' }}>-</span>
                     )}
                   </td>
+                  
+                  {/* Actions */}
+                  <td style={{ padding: '6px 10px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    {isTechnician && employee.technicianId && (
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
+                        <button
+                          onClick={() => {
+                            setSelectedTechnician({ id: employee.technicianId!, name: employee.fullName });
+                            setShowDayScheduleModal(true);
+                          }}
+                          title="Tạo lịch ngày"
+                          style={{
+                            padding: '6px 10px',
+                            border: '1px solid #FFD875',
+                            borderRadius: '6px',
+                            background: '#FFF8E5',
+                            color: '#92400E',
+                            fontSize: '12px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <Calendar size={14} />
+                          Ngày
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedTechnician({ id: employee.technicianId!, name: employee.fullName });
+                            setShowWeekScheduleModal(true);
+                          }}
+                          title="Tạo lịch tuần"
+                          style={{
+                            padding: '6px 10px',
+                            border: '1px solid #FFD875',
+                            borderRadius: '6px',
+                            background: '#FFF8E5',
+                            color: '#92400E',
+                            fontSize: '12px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <Calendar size={14} />
+                          Tuần
+                        </button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
-              ))}
+                
+                {/* Expanded Row - Technician Schedule */}
+                {isTechnician && isExpanded && employee.technicianId && (
+                  <tr key={`schedule-${employee.userId}`} className="expanded-schedule">
+                    <td colSpan={7} style={{ background: '#ffffff', padding: 0, borderBottom: '1px solid #e5e7eb' }}>
+                      <TechnicianScheduleView 
+                        technicianId={employee.technicianId}
+                        technicianName={employee.fullName}
+                      />
+                    </td>
+                  </tr>
+                )}
+                </>
+                );
+              })}
             </tbody>
           </table>
           </div>
@@ -890,6 +1023,37 @@ export default function StaffManagement() {
         </div>
       </div>
         </div>
+      )}
+
+      {/* Schedule Creation Modals */}
+      {selectedTechnician && (
+        <>
+          <CreateDayScheduleModal
+            isOpen={showDayScheduleModal}
+            onClose={() => {
+              setShowDayScheduleModal(false);
+              setSelectedTechnician(null);
+            }}
+            technicianId={selectedTechnician.id}
+            technicianName={selectedTechnician.name}
+            onSuccess={() => {
+              loadEmployees();
+            }}
+          />
+          
+          <CreateWeekScheduleModal
+            isOpen={showWeekScheduleModal}
+            onClose={() => {
+              setShowWeekScheduleModal(false);
+              setSelectedTechnician(null);
+            }}
+            technicianId={selectedTechnician.id}
+            technicianName={selectedTechnician.name}
+            onSuccess={() => {
+              loadEmployees();
+            }}
+          />
+        </>
       )}
     </div>
   )

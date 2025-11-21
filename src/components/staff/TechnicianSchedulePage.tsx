@@ -90,22 +90,22 @@ export default function TechnicianSchedulePage() {
           e.startDate = 'Ngày bắt đầu phải là thứ 2'
         }
 
-        // Kiểm tra ngày kết thúc phải là thứ 6 (dayOfWeek = 5)
+        // Kiểm tra ngày kết thúc phải là thứ 7 (dayOfWeek = 6)
         const endDayOfWeek = ed.getDay()
-        if (endDayOfWeek !== 5) {
-          e.endDate = 'Ngày kết thúc phải là thứ 6'
+        if (endDayOfWeek !== 6) {
+          e.endDate = 'Ngày kết thúc phải là thứ 7'
         }
 
-        // Kiểm tra khoảng thời gian phải là 4 ngày (từ thứ 2 đến thứ 6 = 5 ngày làm việc)
-        if (diff !== 4) {
-          e.endDate = 'Khoảng thời gian phải là 5 ngày làm việc (từ thứ 2 đến thứ 6)'
+        // Kiểm tra khoảng thời gian phải là 5 ngày (từ thứ 2 đến thứ 7 = 6 ngày làm việc)
+        if (diff !== 5) {
+          e.endDate = 'Khoảng thời gian phải là 6 ngày làm việc (từ thứ 2 đến thứ 7)'
         }
 
-        // Kiểm tra không có ngày nào trong khoảng là thứ 7 hoặc chủ nhật
+        // Kiểm tra không có ngày nào trong khoảng là chủ nhật
         for (let d = new Date(s); d <= ed; d.setDate(d.getDate() + 1)) {
           const dayOfWeek = d.getDay()
-          if (dayOfWeek === 0 || dayOfWeek === 6) {
-            e.endDate = 'Khoảng thời gian không được bao gồm thứ 7 hoặc chủ nhật. Hệ thống chỉ hoạt động từ thứ 2 đến thứ 6.'
+          if (dayOfWeek === 0) {
+            e.endDate = 'Khoảng thời gian không được bao gồm chủ nhật. Hệ thống chỉ hoạt động từ thứ 2 đến thứ 7.'
             break
           }
         }
@@ -117,12 +117,10 @@ export default function TechnicianSchedulePage() {
     if (form.mode === 'ngay' && form.workDate) {
       const wd = new Date(form.workDate)
       if (wd < today) e.workDate = 'Ngày làm việc không được ở quá khứ'
-      // Kiểm tra không được chọn thứ 7 hoặc chủ nhật
+      // Kiểm tra không được chọn chủ nhật
       const dayOfWeek = wd.getDay()
       if (dayOfWeek === 0) {
-        e.workDate = 'Không thể tạo lịch vào Chủ nhật. Hệ thống chỉ hoạt động từ thứ 2 đến thứ 6.'
-      } else if (dayOfWeek === 6) {
-        e.workDate = 'Không thể tạo lịch vào thứ 7. Hệ thống chỉ hoạt động từ thứ 2 đến thứ 6.'
+        e.workDate = 'Không thể tạo lịch vào Chủ nhật. Hệ thống chỉ hoạt động từ thứ 2 đến thứ 7.'
       }
     }
     if (form.mode === 'tuan' && form.startDate) {

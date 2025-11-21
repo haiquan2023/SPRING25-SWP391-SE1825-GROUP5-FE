@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { QrCode, Scan, CheckCircle, AlertCircle, Loader2, Clock, User, Car, Video, VideoOff } from 'lucide-react'
 import { BookingService } from '@/services/bookingService'
 import toast from 'react-hot-toast'
-import { BrowserMultiFormatReader, NotFoundException, DecodeHintType, BarcodeFormat } from '@zxing/library'
+import { Html5Qrcode } from 'html5-qrcode'
 import './QRCheckIn.scss'
 
 interface CheckedInBooking {
@@ -19,13 +19,14 @@ export default function QRCheckIn() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState<{ id: number; message: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null)
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const scanControlRef = useRef<Promise<void> | null>(null)
+  const html5QrCodeRef = useRef<Html5Qrcode | null>(null)
   const [isScanning, setIsScanning] = useState(false)
   const [checkedInList, setCheckedInList] = useState<CheckedInBooking[]>([])
   const [loadingList, setLoadingList] = useState(false)
+  const isProcessingRef = useRef(false) // Flag để tránh xử lý nhiều lần
+  const lastScannedTextRef = useRef<string>('') // Lưu text đã scan gần nhất
+  const lastScanTimeRef = useRef<number>(0) // Thời gian scan gần nhất
+  const [expandedBookingId, setExpandedBookingId] = useState<number | null>(null)
 
   useEffect(() => {
     fetchCheckedInList()
@@ -43,8 +44,7 @@ export default function QRCheckIn() {
       if (response.success) {
         setCheckedInList(response.data)
       }
-    } catch (err) {
-      console.error('Error fetching checked-in list:', err)
+    } catch {
     } finally {
       setLoadingList(false)
     }
@@ -52,122 +52,58 @@ export default function QRCheckIn() {
 
   const startScanner = async () => {
     try {
-      // Đảm bảo stop scanner cũ nếu có
-      if (isScanning) {
+      // Nếu đang scan thì dừng trước
+      if (html5QrCodeRef.current) {
         await stopScanner()
-        // Đợi một chút để cleanup hoàn tất
-        await new Promise(resolve => setTimeout(resolve, 200))
       }
 
-      // Set scanning state trước để video element được hiển thị
       setIsScanning(true)
 
-      // Đợi một chút để React render video element
+      // Đợi DOM render container
       await new Promise(resolve => setTimeout(resolve, 100))
 
-      // Tạo hints để chỉ scan QR code và cải thiện độ chính xác
-      const hints = new Map()
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE])
-      hints.set(DecodeHintType.TRY_HARDER, true)
-      hints.set(DecodeHintType.CHARACTER_SET, 'UTF-8')
-      hints.set(DecodeHintType.PURE_BARCODE, false)
-      hints.set(DecodeHintType.ASSUME_GS1, false)
-
-      const codeReader = new BrowserMultiFormatReader(hints)
-      codeReaderRef.current = codeReader
-
-      // Lấy video element
-      const videoElement = document.getElementById('qr-video') as HTMLVideoElement
-      if (!videoElement) {
-        throw new Error('Video element not found')
+      const qrRegionId = 'qr-reader'
+      const qrElement = document.getElementById(qrRegionId)
+      if (!qrElement) {
+        throw new Error('Không tìm thấy vùng hiển thị QR')
       }
-      videoRef.current = videoElement
 
-      // Lấy danh sách camera
-      const videoInputDevices = await codeReader.listVideoInputDevices()
+      const html5QrCode = new Html5Qrcode(qrRegionId)
+      html5QrCodeRef.current = html5QrCode
 
-      // Tìm camera mặc định (Integrated Webcam), loại trừ Iriun Webcam
-      const defaultCamera = videoInputDevices.find(device => {
-        const label = device.label.toLowerCase()
-        return !label.includes('iriun') &&
-               (label.includes('integrated') ||
-                label.includes('default') ||
-                label.includes('webcam'))
-      }) || videoInputDevices[0] // Nếu không tìm thấy, dùng camera đầu tiên (thường là mặc định)
-
-      console.log('Available cameras:', videoInputDevices.map(d => d.label))
-      console.log('Using camera:', defaultCamera?.label || 'default')
-
-      // Bắt đầu decode từ camera
-      console.log('🎥 Starting QR scanner with camera:', defaultCamera?.deviceId || 'default')
-      console.log('📹 Video element:', videoElement)
-
-      scanControlRef.current = codeReader.decodeFromVideoDevice(
-        defaultCamera?.deviceId || null,
-        videoElement,
-        (result, error) => {
-          // Chỉ log khi có result hoặc lỗi quan trọng (giảm spam)
-          if (result) {
-            // QR code được scan thành công
-            const text = result.getText()
-            console.log('✅ QR Code scanned successfully:', text)
-
-            // Gọi handler ngay lập tức
-            handleQRCodeScanned(text)
-          }
-
-          if (error) {
-            // Chỉ log lỗi nếu không phải NotFoundException (lỗi thường gặp khi không tìm thấy QR code)
-            if (error instanceof NotFoundException) {
-              // Không log lỗi này vì nó xảy ra liên tục khi không có QR code
-            } else {
-              console.warn('❌ QR Scan error:', error.message)
-              // Nếu là lỗi khác (không phải "not found"), có thể là QR code không hợp lệ
-              if (error.message && !error.message.includes('No MultiFormat Readers') && !error.message.includes('NotFoundException')) {
-                toast.error(`Lỗi quét QR: ${error.message}`)
-              }
-            }
-          }
+      const config = {
+        fps: 10,
+        qrbox: { width: 250, height: 250 },
+        videoConstraints: {
+          facingMode: 'environment'
         }
+      } as const
+
+      await html5QrCode.start(
+        { facingMode: 'environment' },
+        config,
+        (decodedText) => {
+          const now = Date.now()
+
+          if (decodedText === lastScannedTextRef.current && (now - lastScanTimeRef.current) < 1000) {
+            return
+          }
+
+          if (isProcessingRef.current) {
+            return
+          }
+
+          lastScannedTextRef.current = decodedText
+          lastScanTimeRef.current = now
+          handleQRCodeScanned(decodedText)
+        },
+        () => {}
       )
 
-      console.log('✅ decodeFromVideoDevice called, scanControlRef:', scanControlRef.current)
-
-      // Lưu stream để cleanup sau
-      // Đợi một chút để stream được gán vào video element
-      setTimeout(() => {
-        if (videoElement.srcObject) {
-          streamRef.current = videoElement.srcObject as MediaStream
-          console.log('✅ Video stream attached to video element')
-          console.log('📹 Video element state:', {
-            srcObject: !!videoElement.srcObject,
-            readyState: videoElement.readyState,
-            paused: videoElement.paused,
-            ended: videoElement.ended
-          })
-        } else {
-          console.warn('⚠️ Video stream not attached yet')
-        }
-      }, 500)
-
-      // Kiểm tra lại sau 1 giây
-      setTimeout(() => {
-        if (videoElement.srcObject) {
-          streamRef.current = videoElement.srcObject as MediaStream
-          console.log('✅ Video stream confirmed after 1s')
-        } else {
-          console.error('❌ Video stream still not attached after 1s')
-        }
-      }, 1000)
-
       toast.success('Camera đã được bật')
-      console.log('✅ QR Scanner started successfully')
     } catch (err: unknown) {
-      console.error('❌ QR Scanner error:', err)
       setIsScanning(false)
-      codeReaderRef.current = null
-      videoRef.current = null
-      streamRef.current = null
+      html5QrCodeRef.current = null
 
       toast.error('Không thể khởi động camera. Vui lòng kiểm tra quyền truy cập camera.')
     }
@@ -175,28 +111,17 @@ export default function QRCheckIn() {
 
   const stopScanner = async () => {
     try {
-      // Stop code reader (reset sẽ tự động stop scanning)
-      if (codeReaderRef.current) {
-        codeReaderRef.current.reset()
-        codeReaderRef.current = null
+      if (html5QrCodeRef.current) {
+        await html5QrCodeRef.current.stop().catch(() => {})
+        html5QrCodeRef.current.clear()
+        html5QrCodeRef.current = null
       }
 
-      // Clear scan control ref
-      scanControlRef.current = null
-
-      // Stop video stream
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop())
-        streamRef.current = null
-      }
-
-      // Clear video element
-      if (videoRef.current) {
-        videoRef.current.srcObject = null
-        videoRef.current = null
-      }
-    } catch (err: unknown) {
-      console.warn('Error stopping scanner:', err)
+      // Reset processing flags
+      isProcessingRef.current = false
+      lastScannedTextRef.current = ''
+      lastScanTimeRef.current = 0
+    } catch {
     } finally {
       setIsScanning(false)
     }
@@ -212,53 +137,72 @@ export default function QRCheckIn() {
   }
 
   const handleQRCodeScanned = async (decodedText: string) => {
-    console.log('🔍 handleQRCodeScanned called with:', decodedText)
-    console.log('🔍 Decoded text type:', typeof decodedText)
-    console.log('🔍 Decoded text length:', decodedText.length)
+    // Nếu đang xử lý, bỏ qua
+    if (isProcessingRef.current) {
+      return
+    }
 
-    // Trim và parse
-    const trimmedText = decodedText.trim()
-    const bookingId = parseInt(trimmedText)
-    console.log('📝 Parsed bookingId:', bookingId)
-    console.log('📝 Is valid number?', !isNaN(bookingId))
-    console.log('📝 Is positive?', bookingId > 0)
+    // Set flag để tránh xử lý nhiều lần
+    isProcessingRef.current = true
 
-    if (!isNaN(bookingId) && bookingId > 0) {
-      console.log('✅ Valid booking ID, proceeding with check-in')
+    try {
+      // Trim text
+      const trimmedText = decodedText.trim()
+      let bookingId: number | null = null
 
-      // Tạm dừng scanner để tránh scan nhiều lần
-      await stopScanner()
-
-      // Xử lý check-in
-      await handleCheckIn(bookingId)
-
-      // Tự động bật lại scanner sau 2 giây
-      setTimeout(async () => {
-        if (!isScanning) {
-          console.log('🔄 Restarting scanner after check-in')
-          await startScanner()
+      // Thử parse JSON trước (nếu QR code chứa JSON object)
+      try {
+        const jsonData = JSON.parse(trimmedText)
+        if (jsonData && typeof jsonData === 'object' && jsonData.bookingId) {
+          bookingId = parseInt(String(jsonData.bookingId))
         }
-      }, 2000)
-    } else {
-      console.error('❌ Invalid QR code format:', decodedText)
-      console.error('❌ Trimmed text:', trimmedText)
-      console.error('❌ Parsed result:', bookingId)
-      toast.error(`Mã QR không hợp lệ. QR code phải chứa số booking ID. Nhận được: "${trimmedText}"`)
+      } catch (e) {
+        // Không phải JSON, tiếp tục parse số trực tiếp
+      }
+
+      // Nếu chưa có bookingId, thử parse số trực tiếp
+      if (!bookingId || isNaN(bookingId)) {
+        bookingId = parseInt(trimmedText)
+      }
+
+      if (!isNaN(bookingId) && bookingId > 0) {
+        // Tạm dừng scanner để tránh scan nhiều lần
+        await stopScanner()
+
+        // Xử lý check-in
+        await handleCheckIn(bookingId)
+
+        // Reset flag sau khi xử lý xong
+        isProcessingRef.current = false
+
+        // Tự động bật lại scanner sau 2 giây
+        setTimeout(async () => {
+          if (!isScanning) {
+            // Reset last scanned text để có thể scan lại cùng một QR code
+            lastScannedTextRef.current = ''
+            lastScanTimeRef.current = 0
+            await startScanner()
+          }
+        }, 2000)
+      } else {
+        toast.error(`Mã QR không hợp lệ. QR code phải chứa số mã đặt lịch hoặc đối tượng JSON có trường bookingId. Nội dung đọc được: "${trimmedText.substring(0, 50)}${trimmedText.length > 50 ? '...' : ''}"`)
+        // Reset flag sau khi xử lý lỗi
+        isProcessingRef.current = false
+      }
+    } catch {
+      isProcessingRef.current = false
     }
   }
 
   const handleCheckIn = async (bookingId: number) => {
     try {
-      console.log('📞 Calling check-in API for booking:', bookingId)
       setLoading(true)
       setError(null)
       setSuccess(null)
 
       const response = await BookingService.checkInBooking(bookingId)
-      console.log('📥 Check-in API response:', response)
 
       if (response.success) {
-        console.log('✅ Check-in successful')
         setSuccess({
           id: bookingId,
           message: response.message || 'Check-in thành công'
@@ -271,16 +215,13 @@ export default function QRCheckIn() {
           setManualId('')
         }, 3000)
       } else {
-        console.error('❌ Check-in failed:', response.message)
         setError(response.message || 'Không thể check-in')
         toast.error(response.message || 'Không thể check-in')
       }
     } catch (err: unknown) {
-      console.error('❌ Check-in error:', err)
       const errorMsg = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
                        (err as { message?: string })?.message ||
                        'Lỗi khi check-in'
-      console.error('❌ Error message:', errorMsg)
       setError(errorMsg)
       toast.error(errorMsg)
     } finally {
@@ -334,19 +275,14 @@ export default function QRCheckIn() {
                 </button>
               </div>
               <div className="qr-camera-wrapper">
-                <video
-                  id="qr-video"
+                <div
+                  id="qr-reader"
                   style={{
                     width: '100%',
-                    height: 'auto',
-                    display: isScanning ? 'block' : 'none',
-                    minHeight: '300px',
-                    objectFit: 'cover'
+                    height: '100%',
+                    minHeight: '300px'
                   }}
-                  playsInline
-                  autoPlay
-                  muted
-                ></video>
+                ></div>
                 {!isScanning && (
                   <div className="qr-camera-placeholder">
                     <Scan size={48} />
@@ -359,6 +295,7 @@ export default function QRCheckIn() {
                     <div className="qr-corner qr-tr"></div>
                     <div className="qr-corner qr-bl"></div>
                     <div className="qr-corner qr-br"></div>
+                    <div className="qr-scan-line"></div>
                     <p className="qr-scan-text">Đưa mã QR vào khung</p>
                     <p className="qr-scan-hint">Giữ mã QR ổn định, đảm bảo đủ ánh sáng</p>
                   </div>
@@ -432,24 +369,40 @@ export default function QRCheckIn() {
             ) : (
               <div className="qr-list-items">
                 {checkedInList.map((booking) => (
-                  <div key={booking.bookingId} className="qr-booking-item">
-                    <div className="qr-booking-id">#{booking.bookingId}</div>
-                    <div className="qr-booking-info">
-                      <div className="qr-booking-row">
-                        <User size={14} />
-                        <span>{booking.customerName}</span>
+                  <div
+                    key={booking.bookingId}
+                    className="qr-booking-item"
+                    onClick={() =>
+                      setExpandedBookingId(prev => (prev === booking.bookingId ? null : booking.bookingId))
+                    }
+                  >
+                    <div className="qr-booking-summary">
+                      <div className="qr-booking-summary-main">
+                        <div className="qr-booking-id">#{booking.bookingId}</div>
+                        <div className="qr-booking-row">
+                          <User size={14} />
+                          <span>{booking.customerName}</span>
+                        </div>
+                        <div className="qr-booking-row">
+                          <Car size={14} />
+                          <span>{booking.vehiclePlate}</span>
+                        </div>
                       </div>
-                      <div className="qr-booking-row">
-                        <Car size={14} />
-                        <span>{booking.vehiclePlate}</span>
+                      <div>
+                        <div className="qr-booking-status">{booking.status}</div>
                       </div>
+                    </div>
+                    <div
+                      className={`qr-booking-details ${
+                        expandedBookingId === booking.bookingId ? 'expanded' : 'collapsed'
+                      }`}
+                    >
                       <div className="qr-booking-row">
                         <Clock size={14} />
                         <span>{new Date(booking.checkedInAt).toLocaleString('vi-VN')}</span>
                       </div>
+                      <div className="qr-booking-service">{booking.serviceName}</div>
                     </div>
-                    <div className="qr-booking-service">{booking.serviceName}</div>
-                    <div className="qr-booking-status">{booking.status}</div>
                   </div>
                 ))}
               </div>

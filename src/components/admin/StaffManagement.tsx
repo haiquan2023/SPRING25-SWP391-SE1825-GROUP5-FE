@@ -411,7 +411,7 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
         secondaryValue?: number
         secondaryLabel?: string
     }) => {
-        const colorStyles = {
+        const colorStyles: Record<string, { background: string; border: string; iconBg: string; text: string }> = {
             blue: {
                 background: 'var(--primary-50)',
                 border: 'var(--primary-200)',
@@ -444,27 +444,17 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
             }
         }
 
-        const colors = colorStyles[color]
+        const colors = colorStyles[color] ?? colorStyles.blue
 
         return (
             <div style={{
                 background: colors.background,
-                border: `2px solid ${colors.border}`,
-                borderRadius: '16px',
-                padding: '24px',
-                transition: 'all 0.3s ease',
-                cursor: 'pointer',
+                border: `1px solid ${colors.border}`,
+                borderRadius: '12px',
+                padding: '16px',
                 position: 'relative',
                 overflow: 'hidden'
-            }}
-                onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)'
-                    e.currentTarget.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.15)'
-                }}
-                onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)'
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)'
-                }}>
+            }}>
                 <div style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -472,18 +462,18 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
                 }}>
                     <div>
                         <p style={{
-                            fontSize: '14px',
+                            fontSize: '13px',
                             fontWeight: '600',
                             color: colors.text,
-                            margin: '0 0 8px 0'
+                            margin: '0 0 4px 0'
                         }}>
                             {title}
                         </p>
                         <p style={{
-                            fontSize: '32px',
+                            fontSize: '22px',
                             fontWeight: '700',
                             color: 'var(--text-primary)',
-                            margin: '0 0 4px 0'
+                            margin: '0 0 2px 0'
                         }}>
                             {value}
                         </p>
@@ -502,15 +492,14 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
                         )}
                     </div>
                     <div style={{
-                        padding: '16px',
-                        borderRadius: '16px',
+                        padding: '10px',
+                        borderRadius: '12px',
                         background: colors.iconBg,
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                        justifyContent: 'center'
                     }}>
-                        <Icon size={24} style={{ color: 'white' }} />
+                        <Icon size={20} style={{ color: 'white' }} />
                     </div>
                 </div>
             </div>
@@ -910,7 +899,6 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
                         <SkeletonCard />
                         <SkeletonCard />
                         <SkeletonCard />
-                        <SkeletonCard />
                     </>
                 ) : (
                     <>
@@ -938,84 +926,29 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
                             secondaryValue={centers.filter(c => c.isActive).length}
                             secondaryLabel="Đang hoạt động"
                         />
-                        <StatsCard
-                            title="Hiệu suất"
-                            value={4.8}
-                            icon={Activity}
-                            color="white"
-                        />
                     </>
                 )}
             </div>
 
             {/* Main Content */}
-            <div style={{
-                background: 'var(--bg-card)',
-                padding: '32px',
-                borderRadius: '20px',
-                border: '1px solid var(--border-primary)',
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)'
-            }}>
-                {/* Header + Tabs */}
-                <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: '24px',
-                    borderBottom: '2px solid var(--border-primary)',
-                    paddingBottom: '16px'
-                }}>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                            onClick={() => setActiveTab('staff')}
-                            style={{
-                                padding: '10px 16px',
-                                borderRadius: '10px',
-                                border: `2px solid ${activeTab === 'staff' ? 'var(--primary-500)' : 'var(--border-primary)'}`,
-                                background: activeTab === 'staff' ? 'var(--primary-50)' : 'var(--bg-secondary)',
-                                color: activeTab === 'staff' ? 'var(--primary-700)' : 'var(--text-primary)',
-                                fontSize: '14px',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                            }}
-                        >
-                            Nhân viên
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('technician')}
-                            style={{
-                                padding: '10px 16px',
-                                borderRadius: '10px',
-                                border: `2px solid ${activeTab === 'technician' ? 'var(--primary-500)' : 'var(--border-primary)'}`,
-                                background: activeTab === 'technician' ? 'var(--primary-50)' : 'var(--bg-secondary)',
-                                color: activeTab === 'technician' ? 'var(--primary-700)' : 'var(--text-primary)',
-                                fontSize: '14px',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                            }}
-                        >
-                            Kỹ thuật viên
-                        </button>
-                    </div>
-
-                        <div style={{
-                            padding: '8px 16px',
-                            background: '#FFF6D1',
-                            color: '#000',
-                            borderRadius: '20px',
-                            fontSize: '14px',
-                            fontWeight: '600',
-                            border: '1px solid #FFD875'
-                        }}>
-                            {visibleEmployees.length} {activeTab === 'staff' ? 'nhân viên' : 'kỹ thuật viên'} hiện tại
-                        </div>
-                </div>
-
+            <div>
                 {/* Toolbar */}
                 <div className="staff-toolbar">
+
                     <div className="toolbar-top">
                         <div className="toolbar-left">
+                            <div className="pill-select">
+                                <Users size={14} className="icon" />
+                                <select
+                                    value={activeTab}
+                                    onChange={(e) => setActiveTab(e.target.value as 'staff' | 'technician')}
+                                >
+                                    <option value="staff">Nhân viên</option>
+                                    <option value="technician">Kỹ thuật viên</option>
+                                </select>
+                            </div>
                             <div className="toolbar-sep" />
+
                         </div>
                         <div className="toolbar-right" style={{ flex: 1 }}>
                             <div className="toolbar-search">
@@ -1083,22 +1016,6 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
                                 <option value="false">Không hoạt động</option>
                             </select>
                         </div>
-
-                        <button
-                            onClick={() => {
-                                setPagination(prev => ({ ...prev, pageNumber: 1 }))
-                                setFilters({
-                                    searchTerm: '',
-                                    centerId: null,
-                                    isActive: null,
-                                    unassigned: false
-                                })
-                            }}
-                            disabled={loading}
-                            className="toolbar-chip"
-                        >
-                            <RefreshCw size={14} /> Đặt lại bộ lọc
-                        </button>
                     </div>
                 </div>
 
@@ -1108,23 +1025,16 @@ export default function StaffManagement({ className = '' }: StaffManagementProps
                         <thead>
                             <tr className="table-header-yellow" style={{ boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' }}>
                                 <th 
-                                    onClick={() => handleSort('fullName')}
                                     style={{
                                         padding: '16px 20px',
                                         textAlign: 'left',
                                         fontSize: '14px',
                                         fontWeight: '500',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        userSelect: 'none',
-                                        transition: 'all 0.2s ease'
+                                        border: 'none'
                                     }}
                                 >
                                     <span className="th-inner">
                                         <Users size={16} className="th-icon" /> Thông tin
-                                        <div style={{ display: 'flex', alignItems: 'center', opacity: sortBy === 'fullName' ? 1 : 0.4, transition: 'opacity 0.2s ease' }}>
-                                            {getSortIcon('fullName')}
-                                        </div>
                                     </span>
                                 </th>
                                 <th style={{

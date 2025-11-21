@@ -88,6 +88,9 @@ export const TemplateRow: React.FC<TemplateRowProps> = ({
           </div>
         </td>
         <td className="service-template-management__table td service-template-management__table td--secondary">
+          {template.categoryName || 'Không có danh mục'}
+        </td>
+        <td className="service-template-management__table td service-template-management__table td--secondary">
           <div className="service-template-management__template-description">
             {template.description || 'Không có mô tả'}
           </div>
@@ -151,7 +154,7 @@ export const TemplateRow: React.FC<TemplateRowProps> = ({
       </tr>
       {isExpanded && (
         <tr>
-          <td colSpan={5} style={{ padding: '0', backgroundColor: '#f9fafb' }}>
+          <td colSpan={6} style={{ padding: '0', backgroundColor: '#f9fafb' }}>
             <div style={{ padding: '20px' }}>
               <TemplateExpandedContent
                 templateId={templateId}

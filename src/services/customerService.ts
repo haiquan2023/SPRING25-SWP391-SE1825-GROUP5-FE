@@ -194,6 +194,30 @@ export const CustomerService = {
    * @returns Promise with user/customer data
    * @throws {Error} When request fails
    */
+  /**
+   * Search customers by query (partial match)
+   * 
+   * @param query - Search query (name, email, or phone)
+   * @param pageSize - Number of results
+   * @returns Promise with customer list
+   * @throws {Error} When request fails
+   */
+  async searchCustomers(query: string, pageSize: number = 10): Promise<{
+    success: boolean
+    data: Customer[]
+    total: number
+  }> {
+    try {
+      const { data } = await api.get('/Customer/search', {
+        params: { query, pageSize }
+      })
+      return data
+    } catch (error) {
+      console.error('Search customers error:', error)
+      return { success: false, data: [], total: 0 }
+    }
+  },
+
   async findByEmailOrPhone(params: { email?: string; phone?: string }): Promise<{
     success: boolean
     data: {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '@/store/hooks'
 import { getCurrentUser } from '@/store/authSlice'
@@ -15,24 +15,40 @@ export default function AppLayout() {
   const dispatch = useAppDispatch()
   const location = useLocation()
   const hasEmailBanner = user && !user.emailVerified
+  const lastFetchUserIdRef = useRef<number | null>(null)
 
   // Hide chat widget and button on contact page
   const isContactPage = location.pathname === '/contact'
 
   useEffect(() => {
     const fetchCustomerIdIfNeeded = async () => {
-      if (token && user && !user.customerId) {
-        try {
-          await dispatch(getCurrentUser()).unwrap()
-        } catch (error) {
-          // Silently fail
-        }
+      if (!token || !user) {
+        lastFetchUserIdRef.current = null
+        return
+      }
+
+      const currentUserId = (user.userId ?? user.id ?? null) as number | null
+
+      if (user.customerId) {
+        lastFetchUserIdRef.current = currentUserId
+        return
+      }
+
+      if (lastFetchUserIdRef.current === currentUserId) {
+        return
+      }
+
+      lastFetchUserIdRef.current = currentUserId
+
+      try {
+        await dispatch(getCurrentUser()).unwrap()
+      } catch {
+        // Silently fail
       }
     }
 
     fetchCustomerIdIfNeeded()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [dispatch, token, user])
 
   return (
     <div className="app-layout">
