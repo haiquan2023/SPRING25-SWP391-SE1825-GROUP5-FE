@@ -746,22 +746,21 @@ const LocationTimeStep: React.FC<LocationTimeStepProps> = ({ data, onUpdate, onN
   const days = useMemo(() => {
     const firstDay = new Date(year, month, 1)
     const lastDay = new Date(year, month + 1, 0)
-    // Chỉ tính toán cho 5 ngày trong tuần (T2-T6), bỏ qua T7 và CN
+    // Tính toán cho 6 ngày trong tuần (T2-T7), bỏ qua CN
     // firstDay.getDay() trả về: 0=CN, 1=T2, 2=T3, ..., 6=T7
-    // Chuyển đổi để T2=0, T3=1, T4=2, T5=3, T6=4
+    // Chuyển đổi để T2=0, T3=1, T4=2, T5=3, T6=4, T7=5
     const firstDayOfWeek = firstDay.getDay() // 0=CN, 1=T2, ..., 6=T7
     let leading = 0
     if (firstDayOfWeek === 0) leading = 0 // CN -> không có leading days
-    else if (firstDayOfWeek === 6) leading = 0 // T7 -> không có leading days
-    else leading = firstDayOfWeek - 1 // T2=0, T3=1, T4=2, T5=3, T6=4
+    else leading = firstDayOfWeek - 1 // T2=0, T3=1, T4=2, T5=3, T6=4, T7=5
 
     const grid: Array<{ date: Date | null, disabled: boolean }> = []
-    // Duyệt qua tất cả các ngày trong tháng, chỉ thêm T2-T6 vào grid
+    // Duyệt qua tất cả các ngày trong tháng, thêm T2-T7 vào grid
     for (let day = 1; day <= lastDay.getDate(); day++) {
       const d = new Date(year, month, day)
       const dayOfWeek = d.getDay() // 0=CN, 1=T2, ..., 6=T7
-      // Chỉ thêm T2-T6 (dayOfWeek từ 1-5)
-      if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+      // Thêm T2-T7 (dayOfWeek từ 1-6)
+      if (dayOfWeek >= 1 && dayOfWeek <= 6) {
         const dateString = formatISO(d)
         const isPast = d < new Date(today.getFullYear(), today.getMonth(), today.getDate())
         const hasAvailableSlots = monthlyLoaded ? availableDatesMonth.has(dateString) : true
@@ -961,7 +960,7 @@ const LocationTimeStep: React.FC<LocationTimeStepProps> = ({ data, onUpdate, onN
               <button type="button" className="cal-nav" onClick={() => setMonth(m => m === 11 ? (setYear(y => y + 1), 0) : m + 1)}>&gt;</button>
             </div>
             <div className="calendar-grid">
-              {['T2','T3','T4','T5','T6'].map(d => (
+              {['T2','T3','T4','T5','T6','T7'].map(d => (
                 <div key={d} className="cal-weekday">{d}</div>
               ))}
                 {days.map((cell, idx) => {
@@ -1059,13 +1058,6 @@ const LocationTimeStep: React.FC<LocationTimeStepProps> = ({ data, onUpdate, onN
                       fontSize: '0.875rem'
                     }}>
                       {t.userFullName}
-                    </div>
-                    <div style={{
-                      fontSize: '0.75rem',
-                      color: '#9ca3af',
-                      marginTop: '1px'
-                    }}>
-                      Kỹ thuật viên chuyên nghiệp
                     </div>
                   </div>
                 </div>
@@ -1227,7 +1219,7 @@ const LocationTimeStep: React.FC<LocationTimeStepProps> = ({ data, onUpdate, onN
         /* 2-cột: trái là form, phải là map (sticky) */
         .lt-grid {
           display: grid;
-          grid-template-columns: 1fr 520px;
+          grid-template-columns: 1fr 460px;
           gap: 1.25rem;
           align-items: start;
         }
@@ -1291,9 +1283,9 @@ const LocationTimeStep: React.FC<LocationTimeStepProps> = ({ data, onUpdate, onN
         .calendar-header { display: flex; align-items: center; justify-content: space-between; padding: .5rem .75rem; border-bottom: 1px solid var(--border-primary); }
         .cal-title { font-weight: 600; color: var(--text-primary); }
         .cal-nav { background: #fff; border: 1px solid var(--border-primary); border-radius: 6px; padding: .25rem .5rem; cursor: pointer; }
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
-        .cal-weekday { padding: .5rem 0; text-align: center; font-weight: 600; color: var(--text-secondary); background: var(--primary-50); }
-        .cal-cell { padding: .6rem 0; text-align: center; border: 1px solid var(--border-primary); background: #fff; cursor: pointer; }
+        .calendar-grid { display: grid !important; grid-template-columns: repeat(6, 1fr) !important; }
+        .cal-weekday { padding: .4rem 0; text-align: center; font-weight: 600; color: var(--text-secondary); background: var(--primary-50); font-size: 0.9rem; }
+        .cal-cell { padding: .5rem 0; text-align: center; border: 1px solid var(--border-primary); background: #fff; cursor: pointer; font-size: 0.9rem; }
         .cal-cell.empty { background: #f9fafb; cursor: default; }
         .cal-cell.disabled { color: #9ca3af; background: #f3f4f6; cursor: not-allowed; }
         .cal-cell.selected { background: var(--progress-current); color: #fff; border-color: var(--progress-current); }
@@ -1328,7 +1320,7 @@ const LocationTimeStep: React.FC<LocationTimeStepProps> = ({ data, onUpdate, onN
         }
         .btn-primary { background: var(--progress-current); color: #fff; border: 1px solid var(--progress-current); border-radius: 8px; padding: .6rem 1rem; cursor: pointer; }
         .btn-secondary { background: #fff; color: var(--text-primary); border: 1px solid var(--border-primary); border-radius: 8px; padding: .6rem 1rem; cursor: pointer; }
-        @media (max-width: 1180px) { .lt-grid { grid-template-columns: 1fr 440px; } .map-container { height: 300px; } }
+        @media (max-width: 1180px) { .lt-grid { grid-template-columns: 1fr 400px; } .map-container { height: 300px; } }
         @media (max-width: 1024px) {
           .lt-grid { grid-template-columns: 1fr; }
           .lt-address-map { display: block; }

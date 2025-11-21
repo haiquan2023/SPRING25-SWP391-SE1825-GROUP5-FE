@@ -1,5 +1,5 @@
 import React from 'react'
-import { Search, Wrench, Filter, ChevronDown, Plus, Clock } from 'lucide-react'
+import { Search, Wrench, Filter, ChevronDown, Plus, Clock, Calendar } from 'lucide-react'
 
 interface Props {
   searchTerm: string
@@ -14,6 +14,10 @@ interface Props {
   showAllStatusesToggle: boolean
   onToggleShowAll: () => void
   onResetFilters: () => void
+  dateFilter?: string
+  onDateFilterChange?: (v: string) => void
+  weekFilter?: string
+  onWeekFilterChange?: (v: string) => void
 }
 
 export default function WorkQueueToolbar({
@@ -29,10 +33,16 @@ export default function WorkQueueToolbar({
   showAllStatusesToggle,
   onToggleShowAll,
   onResetFilters,
+  dateFilter = 'all',
+  onDateFilterChange,
+  weekFilter = 'all',
+  onWeekFilterChange,
 }: Props) {
   const [showRoleMenu, setShowRoleMenu] = React.useState(false)
   const [showStatusMenu, setShowStatusMenu] = React.useState(false)
   const [showTimeSlotMenu, setShowTimeSlotMenu] = React.useState(false)
+  const [showDateMenu, setShowDateMenu] = React.useState(false)
+  const [showWeekMenu, setShowWeekMenu] = React.useState(false)
 
   const getServiceTypeLabel = (val: string) => {
     if (val === 'maintenance') return 'Bảo dưỡng'
@@ -55,6 +65,22 @@ export default function WorkQueueToolbar({
   const getTimeSlotLabel = (val: string) => {
     if (val === 'all') return 'Tất cả khung giờ'
     return val || 'Tất cả khung giờ'
+  }
+
+  const getDateFilterLabel = (val: string) => {
+    if (val === 'all') return 'Tất cả ngày'
+    if (val === 'today') return 'Hôm nay'
+    if (val === 'tomorrow') return 'Ngày mai'
+    if (val === 'yesterday') return 'Hôm qua'
+    return 'Tất cả ngày'
+  }
+
+  const getWeekFilterLabel = (val: string) => {
+    if (val === 'all') return 'Tất cả tuần'
+    if (val === 'this_week') return 'Tuần này'
+    if (val === 'next_week') return 'Tuần sau'
+    if (val === 'last_week') return 'Tuần trước'
+    return 'Tất cả tuần'
   }
 
 
@@ -153,14 +179,55 @@ export default function WorkQueueToolbar({
           )}
         </div>
 
-        {/* Add filter (placeholder) */}
-        <div style={{ position: 'relative' }}>
-          <button type="button"
-            onClick={() => { setShowRoleMenu(false); setShowStatusMenu(false); setShowTimeSlotMenu(false) }}
-            style={{ height: 36, padding: '0 12px', border: '1px dashed var(--border-primary)', borderRadius: '10px', background: '#fff', color: 'var(--text-secondary)', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Plus size={14} /> Thêm bộ lọc
-          </button>
-        </div>
+        {/* Date Filter */}
+        {onDateFilterChange && (
+          <div style={{ position: 'relative' }}>
+            <button type="button" onClick={() => { setShowDateMenu(!showDateMenu); if (!showDateMenu) { setShowRoleMenu(false); setShowStatusMenu(false); setShowTimeSlotMenu(false); setShowWeekMenu(false) } }}
+              style={{ height: 36, padding: '0 12px', border: '1px solid var(--border-primary)', borderRadius: '10px', background: '#fff', color: 'var(--text-primary)', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Calendar size={14} /> {getDateFilterLabel(dateFilter)} <ChevronDown size={14} />
+            </button>
+            {showDateMenu && (
+              <div style={{ position: 'absolute', zIndex: 20, marginTop: 6, minWidth: 180, background: '#fff', border: '1px solid var(--border-primary)', borderRadius: 0, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
+                {[
+                  { value: 'all', label: 'Tất cả ngày' },
+                  { value: 'today', label: 'Hôm nay' },
+                  { value: 'tomorrow', label: 'Ngày mai' },
+                  { value: 'yesterday', label: 'Hôm qua' },
+                ].map(opt => (
+                  <button key={opt.value} type="button" onClick={() => { onDateFilterChange(opt.value); setShowDateMenu(false) }}
+                    style={{ width: '100%', textAlign: 'left', padding: '8px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)' }}>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Week Filter */}
+        {onWeekFilterChange && (
+          <div style={{ position: 'relative' }}>
+            <button type="button" onClick={() => { setShowWeekMenu(!showWeekMenu); if (!showWeekMenu) { setShowRoleMenu(false); setShowStatusMenu(false); setShowTimeSlotMenu(false); setShowDateMenu(false) } }}
+              style={{ height: 36, padding: '0 12px', border: '1px solid var(--border-primary)', borderRadius: '10px', background: '#fff', color: 'var(--text-primary)', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Calendar size={14} /> {getWeekFilterLabel(weekFilter)} <ChevronDown size={14} />
+            </button>
+            {showWeekMenu && (
+              <div style={{ position: 'absolute', zIndex: 20, marginTop: 6, minWidth: 180, background: '#fff', border: '1px solid var(--border-primary)', borderRadius: 0, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
+                {[
+                  { value: 'all', label: 'Tất cả tuần' },
+                  { value: 'this_week', label: 'Tuần này' },
+                  { value: 'next_week', label: 'Tuần sau' },
+                  { value: 'last_week', label: 'Tuần trước' },
+                ].map(opt => (
+                  <button key={opt.value} type="button" onClick={() => { onWeekFilterChange(opt.value); setShowWeekMenu(false) }}
+                    style={{ width: '100%', textAlign: 'left', padding: '8px 12px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--text-primary)' }}>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

@@ -185,6 +185,12 @@ export default function TechnicianSchedulePage() {
 
         // Hiển thị thông báo chi tiết về kết quả tạo lịch
         let successMessage = result?.message || 'Tạo lịch tuần thành công'
+        
+        // Bỏ số lượng cụ thể khỏi message, chỉ giữ thông tin ngày
+        if (successMessage && successMessage.includes('lịch trình cho')) {
+          // Chỉ remove số ở đầu câu "Đã tạo X lịch trình cho", không ảnh hưởng "Y ngày làm việc"
+          successMessage = successMessage.replace(/^Đã tạo \d+ lịch trình cho/, 'Đã tạo lịch trình cho')
+        }
 
         // Thêm thông tin về slot bị skip nếu có
         if (result?.totalSlotsSkipped && result.totalSlotsSkipped > 0) {
@@ -193,9 +199,9 @@ export default function TechnicianSchedulePage() {
             // Hiển thị tối đa 10 slot đầu tiên để tránh message quá dài
             const displayInfo = duplicateInfo.slice(0, 10)
             const moreCount = duplicateInfo.length > 10 ? ` và ${duplicateInfo.length - 10} slot khác` : ''
-            successMessage += `. Đã bỏ qua ${result.totalSlotsSkipped} lịch trình đã tồn tại: ${displayInfo.join(', ')}${moreCount}`
+            successMessage += `. Đã bỏ qua lịch trình đã tồn tại: ${displayInfo.join(', ')}${moreCount}`
           } else {
-            successMessage += `. Đã bỏ qua ${result.totalSlotsSkipped} lịch trình đã tồn tại`
+            successMessage += `. Đã bỏ qua lịch trình đã tồn tại`
           }
         }
 

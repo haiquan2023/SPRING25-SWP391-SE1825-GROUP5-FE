@@ -29,7 +29,7 @@ type Product = Part & {
 }
 
 const convertPartToProduct = (part: Part): Product => {
-    const unitPrice = part.unitPrice ?? 0
+    const unitPrice = part.unitPrice ?? part.price ?? 0
     const totalStock = part.totalStock ?? 0
 
     return {
@@ -415,8 +415,7 @@ export default function ProductDetail() {
     }
 
     try {
-      await handleAddToCart(true)
-
+      // Mua ngay - không thêm vào giỏ hàng, tạo đơn hàng trực tiếp
       let customerId = user.customerId
       if (!customerId) {
         try {
