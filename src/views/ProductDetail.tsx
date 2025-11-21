@@ -37,8 +37,8 @@ const convertPartToProduct = (part: Part): Product => {
       partId: part.partId,
       id: String(part.partId),
       name: part.partName,
-      price: unitPrice,
-      unitPrice,
+      price: normalizedPrice,
+      unitPrice: normalizedPrice,
       brand: part.brand ?? '',
       category: part.brand ?? '',
       rating: part.rating ?? 0,
@@ -316,6 +316,10 @@ export default function ProductDetail() {
   const handleAddToCart = async (silent: boolean = false) => {
     if (!product) return
 
+    const itemId = product.partId.toString()
+    const existingItem = cart.items.find(item => item.id === itemId)
+    const totalDesiredQuantity = (existingItem?.quantity ?? 0) + quantity
+
     if (availableCenters.length === 0) {
       toast.error('Sản phẩm đã hết hàng tại tất cả chi nhánh')
       return
@@ -331,13 +335,12 @@ export default function ProductDetail() {
         return
       }
 
-      if (stock < quantity) {
-        toast.error(`Không đủ hàng tại chi nhánh đã chọn. Hiện có: ${stock}, bạn cần: ${quantity}`)
+      if (stock < totalDesiredQuantity) {
+        toast.error(`Không đủ hàng tại chi nhánh đã chọn. Hiện có: ${stock}, bạn cần: ${totalDesiredQuantity}`)
         return
       }
     }
 
-    const itemId = product.partId.toString()
     const productPrice = product.unitPrice ?? product.price ?? 0
     const cartItem = {
       id: itemId,
@@ -349,8 +352,6 @@ export default function ProductDetail() {
       inStock: product.inStock || true,
       fulfillmentCenterId: selectedCenterId ?? undefined
     }
-
-    const existingItem = cart.items.find(item => item.id === itemId)
 
     if (existingItem) {
       dispatch(updateQuantity({
@@ -795,24 +796,14 @@ export default function ProductDetail() {
                   }
 
                   return (
-                    <>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => handleAddToCart()}
-                        disabled={isDisabled}
-                      >
-                        <ShoppingCartIcon className="w-5 h-5" />
-                        Thêm vào giỏ hàng
-                      </button>
-
-                      <button
-                        className="btn btn-secondary"
-                        onClick={handleBuyNow}
-                        disabled={isDisabled}
-                      >
-                        Mua ngay
-                      </button>
-                    </>
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => handleAddToCart()}
+                      disabled={isDisabled}
+                    >
+                      <ShoppingCartIcon className="w-5 h-5" />
+                      Thêm vào giỏ hàng
+                    </button>
                   )
                 })()}
               </div>

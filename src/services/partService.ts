@@ -1,5 +1,23 @@
 import api from './api'
 
+const PART_AVAILABILITY_CACHE_TTL_MS = 2 * 60 * 1000 // 2 phút
+const partAvailabilityCache = new Map<
+  string,
+  {
+    timestamp: number
+    response: PartAvailabilityResponse
+  }
+>()
+
+const getFiltersCacheKey = (filters?: PartFilters) => {
+  if (!filters) return '__default__'
+  // JSON.stringify với sorting keys để ổn định
+  const entries = Object.entries(filters)
+    .filter(([, value]) => value !== undefined && value !== null)
+    .sort(([a], [b]) => a.localeCompare(b))
+  return JSON.stringify(entries)
+}
+
 // Types cho Part data theo response body thực tế
 export interface Part {
   partId: number
@@ -46,9 +64,15 @@ export interface PartFilters {
 }
 
 export const PartService = {
-  // Lấy danh sách phụ tùng có sẵn
+  // Lấy danh sách phụ tùng có sẵn (kèm cache ngắn hạn để tránh spam API)
   async getPartAvailability(filters?: PartFilters): Promise<PartAvailabilityResponse> {
     try {
+      const cacheKey = getFiltersCacheKey(filters)
+      const cached = partAvailabilityCache.get(cacheKey)
+      if (cached && Date.now() - cached.timestamp < PART_AVAILABILITY_CACHE_TTL_MS) {
+        return cached.response
+      }
+
       const params = new URLSearchParams()
       if (filters?.centerId) params.append('centerId', filters.centerId.toString())
 
@@ -65,7 +89,16 @@ export const PartService = {
       const url = queryString ? `/part/availability?${queryString}` : '/part/availability'
 
       const { data } = await api.get(url)
-      return data
+      const response = data as PartAvailabilityResponse
+
+      if (response?.success !== false && Array.isArray(response?.data)) {
+        partAvailabilityCache.set(cacheKey, {
+          timestamp: Date.now(),
+          response,
+        })
+      }
+
+      return response
     } catch (error) {
       return {
         success: false,
