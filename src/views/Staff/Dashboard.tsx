@@ -11,7 +11,8 @@ import {
   BarChart3,
   Package,
   QrCode,
-  MapPin
+  MapPin,
+  Users
 } from 'lucide-react'
 import InventoryPage from '@/components/staff/InventoryPage'
 import ServiceOrdersPage from '@/components/staff/ServiceOrdersPage'
@@ -26,6 +27,7 @@ import logoImage from '@/assets/images/10.webp'
 import WorkQueue from '@/components/technician/WorkQueue'
 import QRCheckIn from './QRCheckIn'
 import { StaffService } from '@/services/staffService'
+import StaffManagement from '@/components/manager/StaffManagement'
 
 export default function StaffDashboard() {
   const navigate = useNavigate()
@@ -79,6 +81,8 @@ export default function StaffDashboard() {
         return <TechnicianSchedulePage />
       case 'create-booking':
         return <CreateBookingPage />
+      case 'technicians':
+        return <StaffManagement viewMode="technician-only" />
       case 'work-queue':
         return <WorkQueue mode="staff" />
       default:
@@ -237,6 +241,7 @@ export default function StaffDashboard() {
                 </h1>
                 <p style={{
                   fontSize: '11px',
+                  fontWeight: '300',
                   color: 'var(--text-secondary)',
                   margin: '0'
                 }}>
@@ -308,7 +313,8 @@ export default function StaffDashboard() {
               </h3>
               {[/*{ icon: Package, label: 'Quản lý kho', page: 'inventory' },*/
                 { icon: QrCode, label: 'Quét mã Check-in', page: 'qr-checkin' },
-                { icon: ClipboardList, label: 'Tạo booking', page: 'create-booking' }
+                { icon: ClipboardList, label: 'Tạo booking', page: 'create-booking' },
+                { icon: Users, label: 'Kỹ thuật viên', page: 'technicians' }
               ].map((item, index) => (
                 <div
                   key={index}

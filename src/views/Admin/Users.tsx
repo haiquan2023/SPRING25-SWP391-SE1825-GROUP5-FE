@@ -828,7 +828,8 @@ export default function Users() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    whiteSpace: 'nowrap'
                     }}
                   >
                     <span className="th-inner"><AtSign size={16} className="th-icon" /> Email</span>
@@ -837,7 +838,8 @@ export default function Users() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    whiteSpace: 'nowrap'
                   }}>
                     <span className="th-inner"><Phone size={16} className="th-icon" /> Số điện thoại</span>
                   </th>
@@ -849,7 +851,8 @@ export default function Users() {
                     fontWeight: '500',
                       userSelect: 'none',
                       transition: 'all 0.2s ease',
-                      position: 'relative'
+                      position: 'relative',
+                      whiteSpace: 'nowrap'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '8px' }}>
@@ -862,7 +865,8 @@ export default function Users() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    whiteSpace: 'nowrap'
                     }}
                   >
                     <span className="th-inner"><ShieldCheckIcon width={16} height={16} className="th-icon" /> Xác thực email</span>
@@ -871,7 +875,8 @@ export default function Users() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    whiteSpace: 'nowrap'
                   }}>
                     <span className="th-inner" style={{ justifyContent:'flex-start' }}><Clock size={16} className="th-icon" /> Trạng thái</span>
                   </th>
@@ -881,7 +886,8 @@ export default function Users() {
                     textAlign: 'left',
                     fontSize: '14px',
                     fontWeight: '500',
-                      userSelect: 'none'
+                      userSelect: 'none',
+                      whiteSpace: 'nowrap'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '8px' }}>
@@ -892,7 +898,8 @@ export default function Users() {
                     padding: '16px 20px',
                     textAlign: 'left',
                     fontSize: '14px',
-                    fontWeight: '500'
+                    fontWeight: '500',
+                    whiteSpace: 'nowrap'
                   }}>
                     <span className="th-inner" style={{ justifyContent:'flex-start' }}><Settings size={16} className="th-icon" /> Thao tác</span>
                   </th>
@@ -950,27 +957,31 @@ export default function Users() {
                     <td style={{
                       padding: '8px 12px',
                       fontSize: '14px',
-                      color: 'var(--text-secondary)'
+                      color: 'var(--text-secondary)',
+                      whiteSpace: 'nowrap'
                     }}>
                       {u.email || 'Chưa có email'}
                     </td>
                     <td style={{
                       padding: '8px 12px',
                       fontSize: '14px',
-                      color: 'var(--text-secondary)'
+                      color: 'var(--text-secondary)',
+                      whiteSpace: 'nowrap'
                     }}>
                       {u.phoneNumber || 'Chưa có SĐT'}
                     </td>
                     <td className="col-role" style={{
                       padding: '8px 12px',
-                      textAlign: 'left'
+                      textAlign: 'left',
+                      whiteSpace: 'nowrap'
                     }}>
                       <div className="role-badge">{getRoleLabel(u.role)}</div>
                     </td>
                     {/* Email verified cell */}
                     <td style={{
                       padding: '8px 12px',
-                      textAlign: 'left'
+                      textAlign: 'left',
+                      whiteSpace: 'nowrap'
                     }}>
                       {u.emailVerified ? (
                         <span className="badge badge--enabled"><ShieldCheckIcon width={14} height={14} /> Đã xác thực</span>
@@ -980,7 +991,8 @@ export default function Users() {
                     </td>
                     <td className="col-status" style={{
                       padding: '8px 12px',
-                      textAlign: 'left'
+                      textAlign: 'left',
+                      whiteSpace: 'nowrap'
                     }}>
                       <div className={`status-badge ${u.isActive ? 'status-badge--active' : 'status-badge--inactive'}`}>
                         <span className="dot" /> {u.isActive ? 'Hoạt động' : 'Không hoạt động'}
@@ -990,13 +1002,15 @@ export default function Users() {
                       padding: '8px 12px',
                       fontSize: '14px',
                       color: 'var(--text-secondary)',
-                      textAlign: 'left'
+                      textAlign: 'left',
+                      whiteSpace: 'nowrap'
                     }}>
                       {new Date(u.createdAt).toLocaleDateString('vi-VN')}
                     </td>
                     <td style={{
                       padding: '8px 12px',
-                      textAlign: 'left'
+                      textAlign: 'left',
+                      whiteSpace: 'nowrap'
                     }}>
                       <div style={{
                         display: 'flex',

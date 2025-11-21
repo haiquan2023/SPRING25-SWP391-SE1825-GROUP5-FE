@@ -160,8 +160,8 @@ export default function TechnicianDashboard() {
             <Menu size={20} />
           </button>
           <h1 style={{
-            fontSize: '20px',
-            fontWeight: '600',
+            fontSize: '14px',
+            fontWeight: '300',
             color: 'var(--text-primary)',
             margin: 0
           }}>
@@ -194,14 +194,14 @@ export default function TechnicianDashboard() {
               justifyContent: 'center',
               color: '#000',
               fontSize: '14px',
-              fontWeight: '600'
+              fontWeight: '300'
             }}>
               {technicianInfo?.technicianName ? technicianInfo.technicianName.charAt(0).toUpperCase() :
                user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'KT'}
             </div>
             <span style={{
               fontSize: '14px',
-              fontWeight: '500',
+              fontWeight: '300',
               color: 'var(--text-primary)'
             }}>
               {technicianInfo?.technicianName || user?.fullName || 'Kỹ thuật viên'}

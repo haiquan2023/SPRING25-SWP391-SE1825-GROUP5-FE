@@ -204,6 +204,15 @@ export interface BookingDetail {
   parts?: BookingPart[]
   checklist?: BookingChecklistItem[]
   history?: BookingHistoryItem[]
+  maintenanceChecklist?: MaintenanceChecklistData
+}
+
+export interface MaintenanceChecklistData {
+  checklistId: number
+  status: string
+  createdAt: string
+  updatedAt: string
+  items: MaintenanceChecklistItem[]
 }
 
 export interface BookingServiceDetail {

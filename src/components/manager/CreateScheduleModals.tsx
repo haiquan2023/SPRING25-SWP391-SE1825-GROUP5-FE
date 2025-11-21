@@ -18,7 +18,8 @@ export function CreateDayScheduleModal({
   technicianName,
   onSuccess 
 }: CreateDayScheduleModalProps) {
-  const [workDate, setWorkDate] = useState(new Date().toISOString().split('T')[0]);
+  const today = new Date().toISOString().split('T')[0];
+  const [workDate, setWorkDate] = useState(today);
   const [isAvailable, setIsAvailable] = useState(true);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
@@ -117,6 +118,7 @@ export function CreateDayScheduleModal({
             <input
               type="date"
               value={workDate}
+              min={today}
               onChange={(e) => setWorkDate(e.target.value)}
               required
               style={{
@@ -325,6 +327,7 @@ export function CreateWeekScheduleModal({
               <input
                 type="date"
                 value={startDate}
+                min={today}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
                 style={{
@@ -344,6 +347,7 @@ export function CreateWeekScheduleModal({
               <input
                 type="date"
                 value={endDate}
+                min={startDate || today}
                 onChange={(e) => setEndDate(e.target.value)}
                 required
                 style={{

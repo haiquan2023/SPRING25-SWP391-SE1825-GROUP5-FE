@@ -113,7 +113,7 @@ export default function QRCheckIn() {
     try {
       if (html5QrCodeRef.current) {
         await html5QrCodeRef.current.stop().catch(() => {})
-        await html5QrCodeRef.current.clear().catch(() => {})
+        html5QrCodeRef.current.clear()
         html5QrCodeRef.current = null
       }
 

@@ -1803,15 +1803,16 @@ export default function AdminDashboard() {
             {!sidebarCollapsed && (
               <div>
                 <h1 style={{
-                  fontSize: '20px',
-                  fontWeight: '700',
+                  fontSize: '14px',
+                  fontWeight: '300',
                   color: 'var(--text-primary)',
                   margin: 0
                 }}>
                   Bảng điều khiển quản trị
                 </h1>
                 <p style={{
-                  fontSize: '12px',
+                  fontSize: '11px',
+                  fontWeight: '300',
                   color: 'var(--text-secondary)',
                   margin: '0'
                 }}>

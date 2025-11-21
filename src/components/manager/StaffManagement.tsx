@@ -32,7 +32,11 @@ import toast from 'react-hot-toast'
 import TechnicianScheduleView from './TechnicianScheduleView'
 import { CreateDayScheduleModal, CreateWeekScheduleModal } from './CreateScheduleModals'
 
-export default function StaffManagement() {
+interface StaffManagementProps {
+  viewMode?: 'all' | 'technician-only';
+}
+
+export default function StaffManagement({ viewMode = 'all' }: StaffManagementProps = {}) {
   const { user } = useAppSelector((state) => state.auth)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(false)
@@ -81,24 +85,33 @@ export default function StaffManagement() {
         // Fallback filter on FE in case BE doesn't filter as expected
         let list = response.data.employees || []
         
-        // Bỏ Manager/Staff Manager khỏi danh sách
-        list = list.filter(emp => {
-          const role = (emp.role || emp.type || '').toUpperCase();
-          const email = (emp.email || '').toLowerCase();
-          const fullName = (emp.fullName || '').toLowerCase();
-          
-          // Loại bỏ nếu:
-          // 1. Role là MANAGER
-          // 2. Email chứa "manager" (manager1@, manager2@...)
-          const isManager = role === 'MANAGER' 
-            || role === 'STAFF MANAGER' 
-            || role === 'STAFFMANAGER'
-            || email.includes('manager@')
-            || email.startsWith('manager')
-            || (email.includes('manager') && email.includes('@evservice'));
-          
-          return !isManager;
-        })
+        // Filter based on viewMode
+        if (viewMode === 'technician-only') {
+          // Chỉ hiển thị TECHNICIAN
+          list = list.filter(emp => {
+            const role = (emp.role || emp.type || '').toUpperCase();
+            return role === 'TECHNICIAN';
+          });
+        } else {
+          // Bỏ Manager/Staff Manager khỏi danh sách
+          list = list.filter(emp => {
+            const role = (emp.role || emp.type || '').toUpperCase();
+            const email = (emp.email || '').toLowerCase();
+            const fullName = (emp.fullName || '').toLowerCase();
+            
+            // Loại bỏ nếu:
+            // 1. Role là MANAGER
+            // 2. Email chứa "manager" (manager1@, manager2@...)
+            const isManager = role === 'MANAGER' 
+              || role === 'STAFF MANAGER' 
+              || role === 'STAFFMANAGER'
+              || email.includes('manager@')
+              || email.startsWith('manager')
+              || (email.includes('manager') && email.includes('@evservice'));
+            
+            return !isManager;
+          });
+        }
         
         if (filterRole !== 'all') {
           const roleKey = (filterRole || '').toUpperCase()

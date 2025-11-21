@@ -157,7 +157,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ className = '' }) =
         onClick={toggleDropdown}
         aria-label="Thông báo"
       >
-        <Bell size={20} />
+        <Bell size={24} />
         {unreadCount > 0 && (
           <span className="notification-bell__badge">
             {unreadCount > 99 ? '99+' : unreadCount}

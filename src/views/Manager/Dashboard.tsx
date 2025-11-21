@@ -113,7 +113,7 @@ export default function ManagerDashboard() {
           background: '#FFF8E5',
           borderRadius: '8px',
           fontSize: '14px',
-          fontWeight: '500',
+          fontWeight: '300',
           color: '#D4A017',
           flexShrink: 1,
           minWidth: 0,
@@ -134,7 +134,7 @@ export default function ManagerDashboard() {
             </div>
             <span style={{ 
               fontSize: '14px', 
-              fontWeight: '500', 
+              fontWeight: '300', 
               color: 'var(--text-primary)'
             }}>
               Người dùng Quản lý
@@ -210,7 +210,7 @@ export default function ManagerDashboard() {
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ 
                 fontSize: '12px', 
-                fontWeight: '600', 
+                fontWeight: '300', 
                 color: 'var(--text-tertiary)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
@@ -230,7 +230,7 @@ export default function ManagerDashboard() {
                   cursor: 'pointer',
                   color: activePage === 'reports' ? '#FFD875' : 'var(--text-secondary)',
                   background: activePage === 'reports' ? '#FFF8E5' : 'transparent',
-                  fontWeight: '500',
+                  fontWeight: '300',
                   marginBottom: '4px',
                   transition: 'all 0.2s ease'
                 }}
@@ -255,7 +255,7 @@ export default function ManagerDashboard() {
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ 
                 fontSize: '12px', 
-                fontWeight: '600', 
+                fontWeight: '300', 
                 color: 'var(--text-tertiary)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
@@ -329,7 +329,7 @@ export default function ManagerDashboard() {
               justifyContent: 'center',
               gap: sidebarCollapsed ? '0' : '8px',
               fontSize: '14px',
-              fontWeight: '500',
+              fontWeight: '300',
               transition: 'all 0.2s ease',
               minWidth: 0
             }}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Edit2, X } from 'lucide-react';
 import api from '@/services/api';
 import toast from 'react-hot-toast';
 
@@ -23,6 +23,12 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
   const [loading, setLoading] = useState(false);
   const [schedule, setSchedule] = useState<TimeSlot[]>([]);
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(getMonday(new Date()));
+  
+  // Edit slot modal state
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingSlot, setEditingSlot] = useState<TimeSlot | null>(null);
+  const [editIsAvailable, setEditIsAvailable] = useState(true);
+  const [editNotes, setEditNotes] = useState('');
 
   // Helper: Get Monday of the week
   function getMonday(date: Date): Date {
@@ -113,6 +119,50 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
 
   const goToThisWeek = () => {
     setCurrentWeekStart(getMonday(new Date()));
+  };
+
+  // Handle edit slot
+  const handleEditSlot = (slot: TimeSlot) => {
+    setEditingSlot(slot);
+    setEditIsAvailable(slot.isAvailable);
+    setEditNotes(slot.notes || '');
+    setShowEditModal(true);
+  };
+
+  const handleUpdateSlot = async () => {
+    if (!editingSlot) return;
+
+    try {
+      const response = await api.put(`/TechnicianTimeSlot/${editingSlot.technicianTimeSlotId}`, {
+        isAvailable: editIsAvailable,
+        notes: editNotes || null
+      });
+
+      if (response.data.success) {
+        toast.success('Cập nhật slot thành công');
+        setShowEditModal(false);
+        loadSchedule(); // Reload schedule
+      }
+    } catch (error: any) {
+      console.error('Error updating slot:', error);
+      toast.error(error.response?.data?.message || 'Không thể cập nhật slot');
+    }
+  };
+
+  const handleDeleteSlot = async (slotId: number) => {
+    if (!confirm('Bạn có chắc muốn xóa slot này?')) return;
+
+    try {
+      const response = await api.delete(`/TechnicianTimeSlot/${slotId}`);
+      
+      if (response.data.success) {
+        toast.success('Xóa slot thành công');
+        loadSchedule();
+      }
+    } catch (error: any) {
+      console.error('Error deleting slot:', error);
+      toast.error(error.response?.data?.message || 'Không thể xóa slot');
+    }
   };
 
   // Generate week days (Monday to Saturday only)
@@ -342,23 +392,51 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                       }}>
                         {slots.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {slots.map(slot => (
+                            {slots.map(slot => {
+                              const slotDate = new Date(slot.workDate);
+                              const now = new Date();
+                              slotDate.setHours(0,0,0,0);
+                              now.setHours(0,0,0,0);
+                              const isPast = slotDate < now;
+                              
+                              return (
                               <div
                                 key={slot.technicianTimeSlotId}
+                                onClick={() => !isPast && handleEditSlot(slot)}
                                 style={{
                                   padding: '6px 8px',
                                   borderRadius: '6px',
-                                  background: slot.isAvailable ? '#D1FAE5' : '#FEE2E2',
-                                  border: `1px solid ${slot.isAvailable ? '#10B981' : '#EF4444'}`,
+                                  background: isPast ? '#f3f4f6' : (slot.isAvailable ? '#D1FAE5' : '#FEE2E2'),
+                                  border: `1px solid ${isPast ? '#d1d5db' : (slot.isAvailable ? '#10B981' : '#EF4444')}`,
                                   fontSize: '12px',
-                                  color: slot.isAvailable ? '#065F46' : '#991B1B',
-                                  fontWeight: '500'
+                                  color: isPast ? '#9ca3af' : (slot.isAvailable ? '#065F46' : '#991B1B'),
+                                  fontWeight: '500',
+                                  opacity: isPast ? 0.6 : 1,
+                                  textDecoration: isPast ? 'line-through' : 'none',
+                                  cursor: isPast ? 'not-allowed' : 'pointer',
+                                  transition: 'transform 0.1s',
+                                  position: 'relative'
                                 }}
-                                title={slot.notes || (slot.isAvailable ? 'Sẵn sàng' : 'Bận')}
+                                onMouseEnter={(e) => {
+                                  if (!isPast) e.currentTarget.style.transform = 'scale(1.05)';
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.transform = 'scale(1)';
+                                }}
+                                title={isPast ? 'Đã qua' : 'Click để chỉnh sửa'}
                               >
                                 {slot.isAvailable ? '✓' : '✗'} {slot.slotTime || 'N/A'}
+                                {!isPast && (
+                                  <Edit2 size={10} style={{ 
+                                    position: 'absolute', 
+                                    top: '2px', 
+                                    right: '2px',
+                                    opacity: 0.6
+                                  }} />
+                                )}
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         ) : (
                           <span style={{ color: '#d1d5db', fontSize: '20px' }}>-</span>
@@ -396,23 +474,51 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
                       }}>
                         {slots.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {slots.map(slot => (
+                            {slots.map(slot => {
+                              const slotDate = new Date(slot.workDate);
+                              const now = new Date();
+                              slotDate.setHours(0,0,0,0);
+                              now.setHours(0,0,0,0);
+                              const isPast = slotDate < now;
+                              
+                              return (
                               <div
                                 key={slot.technicianTimeSlotId}
+                                onClick={() => !isPast && handleEditSlot(slot)}
                                 style={{
                                   padding: '6px 8px',
                                   borderRadius: '6px',
-                                  background: slot.isAvailable ? '#D1FAE5' : '#FEE2E2',
-                                  border: `1px solid ${slot.isAvailable ? '#10B981' : '#EF4444'}`,
+                                  background: isPast ? '#f3f4f6' : (slot.isAvailable ? '#D1FAE5' : '#FEE2E2'),
+                                  border: `1px solid ${isPast ? '#d1d5db' : (slot.isAvailable ? '#10B981' : '#EF4444')}`,
                                   fontSize: '12px',
-                                  color: slot.isAvailable ? '#065F46' : '#991B1B',
-                                  fontWeight: '500'
+                                  color: isPast ? '#9ca3af' : (slot.isAvailable ? '#065F46' : '#991B1B'),
+                                  fontWeight: '500',
+                                  opacity: isPast ? 0.6 : 1,
+                                  textDecoration: isPast ? 'line-through' : 'none',
+                                  cursor: isPast ? 'not-allowed' : 'pointer',
+                                  transition: 'transform 0.1s',
+                                  position: 'relative'
                                 }}
-                                title={slot.notes || (slot.isAvailable ? 'Sẵn sàng' : 'Bận')}
+                                onMouseEnter={(e) => {
+                                  if (!isPast) e.currentTarget.style.transform = 'scale(1.05)';
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.transform = 'scale(1)';
+                                }}
+                                title={isPast ? 'Đã qua' : 'Click để chỉnh sửa'}
                               >
                                 {slot.isAvailable ? '✓' : '✗'} {slot.slotTime || 'N/A'}
+                                {!isPast && (
+                                  <Edit2 size={10} style={{ 
+                                    position: 'absolute', 
+                                    top: '2px', 
+                                    right: '2px',
+                                    opacity: 0.6
+                                  }} />
+                                )}
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         ) : (
                           <span style={{ color: '#d1d5db', fontSize: '20px' }}>-</span>
@@ -488,6 +594,165 @@ export default function TechnicianScheduleView({ technicianId, technicianName }:
             </div>
           )}
         </>
+      )}
+
+      {/* Edit Slot Modal */}
+      {showEditModal && editingSlot && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999
+        }} onClick={() => setShowEditModal(false)}>
+          <div style={{
+            background: 'white',
+            borderRadius: '12px',
+            width: '90%',
+            maxWidth: '500px',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+          }} onClick={(e) => e.stopPropagation()}>
+            {/* Header */}
+            <div style={{
+              padding: '20px',
+              borderBottom: '1px solid #e5e7eb',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111827' }}>
+                  Chỉnh sửa Slot
+                </h3>
+                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#6b7280' }}>
+                  {editingSlot.slotTime} - {new Date(editingSlot.workDate).toLocaleDateString('vi-VN')}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowEditModal(false)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#6b7280'
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div style={{ padding: '20px' }}>
+              {/* Status */}
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
+                  Trạng thái
+                </label>
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <button
+                    onClick={() => setEditIsAvailable(true)}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: editIsAvailable ? '2px solid #10B981' : '1px solid #d1d5db',
+                      background: editIsAvailable ? '#D1FAE5' : 'white',
+                      color: editIsAvailable ? '#065F46' : '#374151',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    ✓ Sẵn sàng
+                  </button>
+                  <button
+                    onClick={() => setEditIsAvailable(false)}
+                    style={{
+                      flex: 1,
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: !editIsAvailable ? '2px solid #EF4444' : '1px solid #d1d5db',
+                      background: !editIsAvailable ? '#FEE2E2' : 'white',
+                      color: !editIsAvailable ? '#991B1B' : '#374151',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                  >
+                    ✗ Bận
+                  </button>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '500', color: '#374151', marginBottom: '8px' }}>
+                  Ghi chú
+                </label>
+                <textarea
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  placeholder="Ví dụ: Nghỉ phép, Đào tạo..."
+                  rows={3}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '8px',
+                    fontSize: '14px',
+                    boxSizing: 'border-box',
+                    resize: 'vertical'
+                  }}
+                />
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button
+                  onClick={handleUpdateSlot}
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    background: '#FFD875',
+                    border: 'none',
+                    borderRadius: '8px',
+                    color: 'white',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                >
+                  Lưu thay đổi
+                </button>
+                <button
+                  onClick={() => handleDeleteSlot(editingSlot.technicianTimeSlotId)}
+                  style={{
+                    padding: '12px 20px',
+                    background: 'white',
+                    border: '1px solid #EF4444',
+                    borderRadius: '8px',
+                    color: '#EF4444',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    fontSize: '14px'
+                  }}
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* CSS Animation */}
