@@ -500,5 +500,32 @@ export const ReportsService = {
 
     const response = await api.get('/Reports/revenue-by-store', { params: Object.keys(apiParams).length > 0 ? apiParams : undefined })
     return response.data
+  },
+
+  // Get Payments by Center
+  async getCenterPayments(
+    centerId: number,
+    params?: { from?: string; to?: string }
+  ): Promise<{
+    success: boolean
+    message?: string
+    data: Array<{
+      paymentId: number
+      invoiceId: number
+      bookingId?: number | null
+      orderId?: number | null
+      amount: number
+      paidAt: string | null
+      paymentMethod: string
+      status: string
+    }>
+    total?: number
+    fromDate?: string
+    toDate?: string
+  }> {
+    const response = await api.get(`/Report/centers/${centerId}/payments`, {
+      params: params ? { from: params.from, to: params.to } : undefined,
+    })
+    return response.data
   }
 }

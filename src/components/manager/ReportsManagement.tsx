@@ -44,12 +44,23 @@ export default function ReportsManagement() {
   const [serviceRevenueItems, setServiceRevenueItems] = useState<any[]>([])
   const [technicianBookingStats, setTechnicianBookingStats] = useState<any[]>([])
   const [peakHourStats, setPeakHourStats] = useState<any[]>([])
+  const [payments, setPayments] = useState<any[]>([])
+  const [activeTab, setActiveTab] = useState<'overview' | 'payments'>('overview')
+  const [transactionTypeFilter, setTransactionTypeFilter] = useState<string>('all')
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all')
+  const [currentPage, setCurrentPage] = useState<number>(1)
+  const pageSize = 10
 
   const user = useAppSelector((state) => state.auth.user)
   const dispatch = useAppDispatch()
   const profileFetchAttempted = useRef(false)
   const loadingRef = useRef(false) // Prevent duplicate calls
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [transactionTypeFilter, paymentMethodFilter])
 
   // Fetch profile nếu thiếu centerId (chỉ một lần)
   useEffect(() => {
@@ -151,7 +162,8 @@ export default function ReportsManagement() {
         ReportsService.getInventoryUsage(centerId, 'month'),
         ReportsService.getInventoryLowStock(centerId, { threshold: 5 }),
         ReportsService.getTechnicianBookingStats(centerId, { from: startDate, to: endDate }),
-        ReportsService.getPeakHourStats(centerId, { from: startDate, to: endDate })
+        ReportsService.getPeakHourStats(centerId, { from: startDate, to: endDate }),
+        ReportsService.getCenterPayments(centerId, { from: startDate, to: endDate })
       ])
 
       // Xử lý nhóm 1 trước (quan trọng)
@@ -293,7 +305,7 @@ export default function ReportsManagement() {
       
       // Load nhóm 2 (charts chi tiết) ở background
       const detailResults = await detailAPIs
-      const [techR, invR, lowStockR, techBookingStatsR, peakHourStatsR] = detailResults
+      const [techR, invR, lowStockR, techBookingStatsR, peakHourStatsR, paymentsR] = detailResults
 
       // Xử lý Technician Performance
       if (techR.status === 'fulfilled') {
@@ -424,6 +436,18 @@ export default function ReportsManagement() {
           statusText: error?.response?.statusText
         })
         setPeakHourStats([])
+      }
+
+      // Xử lý Payments
+      if (paymentsR.status === 'fulfilled') {
+        const response = paymentsR.value as any
+        const paymentsData = response?.data || response || []
+        console.log('[ReportsManagement] Payments data:', paymentsData)
+        setPayments(Array.isArray(paymentsData) ? paymentsData : [])
+      } else if (paymentsR.status === 'rejected') {
+        const error = paymentsR.reason
+        console.error('[ReportsManagement] Error loading payments:', error)
+        setPayments([])
       }
 
     } catch (err) {
@@ -784,6 +808,52 @@ export default function ReportsManagement() {
     }
   ]
 
+  // Format date helper
+  const formatDateTime = (dateString: string | null | undefined): string => {
+    if (!dateString) return 'N/A'
+    try {
+      const date = new Date(dateString)
+      return new Intl.DateTimeFormat('vi-VN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      }).format(date)
+    } catch {
+      return dateString
+    }
+  }
+
+  // Format payment method
+  const formatPaymentMethod = (method: string | null | undefined): string => {
+    if (!method) return 'N/A'
+    const methodMap: Record<string, string> = {
+      'CASH': 'Tiền mặt',
+      'BANK_TRANSFER': 'Chuyển khoản',
+      'CREDIT_CARD': 'Thẻ tín dụng',
+      'DEBIT_CARD': 'Thẻ ghi nợ',
+      'PAYOS': 'PayOS',
+      'VNPAY': 'VNPay',
+      'MOMO': 'MoMo',
+      'ZALOPAY': 'ZaloPay'
+    }
+    return methodMap[method.toUpperCase()] || method
+  }
+
+  // Format transaction type based on status
+  const formatTransactionType = (status: string | null | undefined): string => {
+    if (!status) return 'N/A'
+    const statusUpper = status.toUpperCase()
+    if (statusUpper === 'PAID') {
+      return 'Mua phụ tùng'
+    } else if (statusUpper === 'COMPLETED') {
+      return 'Booking'
+    }
+    return status
+  }
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
@@ -885,7 +955,368 @@ export default function ReportsManagement() {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Tabs */}
+      <div style={{ 
+        display: 'flex', 
+        gap: '8px', 
+        marginBottom: '24px',
+        borderBottom: '2px solid var(--border-primary)'
+      }}>
+        <button
+          onClick={() => setActiveTab('overview')}
+          style={{
+            padding: '12px 24px',
+            background: activeTab === 'overview' ? '#FFD875' : 'transparent',
+            color: activeTab === 'overview' ? '#000' : 'var(--text-secondary)',
+            border: 'none',
+            borderBottom: activeTab === 'overview' ? '2px solid #FFD875' : '2px solid transparent',
+            borderRadius: '8px 8px 0 0',
+            cursor: 'pointer',
+            fontWeight: activeTab === 'overview' ? '600' : '400',
+            fontSize: '14px',
+            transition: 'all 0.2s ease',
+            marginBottom: '-2px'
+          }}
+        >
+          Tổng quan
+        </button>
+        <button
+          onClick={() => setActiveTab('payments')}
+          style={{
+            padding: '12px 24px',
+            background: activeTab === 'payments' ? '#FFD875' : 'transparent',
+            color: activeTab === 'payments' ? '#000' : 'var(--text-secondary)',
+            border: 'none',
+            borderBottom: activeTab === 'payments' ? '2px solid #FFD875' : '2px solid transparent',
+            borderRadius: '8px 8px 0 0',
+            cursor: 'pointer',
+            fontWeight: activeTab === 'payments' ? '600' : '400',
+            fontSize: '14px',
+            transition: 'all 0.2s ease',
+            marginBottom: '-2px'
+          }}
+        >
+          Giao dịch thanh toán
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'payments' ? (
+        <div style={{
+          background: 'var(--bg-card)',
+          padding: '24px',
+          borderRadius: '12px',
+          border: '1px solid var(--border-primary)'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
+            <h3 style={{ 
+              fontSize: '18px', 
+              fontWeight: '600', 
+              color: 'var(--text-primary)',
+              margin: 0
+            }}>
+              Danh sách giao dịch thanh toán
+            </h3>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <select
+                value={transactionTypeFilter}
+                onChange={(e) => setTransactionTypeFilter(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  border: '1px solid var(--border-primary)',
+                  borderRadius: '8px',
+                  background: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  minWidth: '180px'
+                }}
+              >
+                <option value="all">Tất cả loại giao dịch</option>
+                <option value="PAID">Mua phụ tùng</option>
+                <option value="COMPLETED">Booking</option>
+              </select>
+              <select
+                value={paymentMethodFilter}
+                onChange={(e) => setPaymentMethodFilter(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  border: '1px solid var(--border-primary)',
+                  borderRadius: '8px',
+                  background: 'var(--bg-card)',
+                  color: 'var(--text-primary)',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  minWidth: '180px'
+                }}
+              >
+                <option value="all">Tất cả phương thức</option>
+                <option value="CASH">Tiền mặt</option>
+                <option value="PAYOS">PayOS</option>
+              </select>
+            </div>
+          </div>
+          {(() => {
+            // Filter payments based on selected filters
+            const filteredPayments = payments.filter((payment: any) => {
+              // Filter by transaction type (status)
+              if (transactionTypeFilter !== 'all') {
+                const paymentStatus = payment.status?.toUpperCase() || ''
+                if (paymentStatus !== transactionTypeFilter.toUpperCase()) {
+                  return false
+                }
+              }
+              // Filter by payment method
+              if (paymentMethodFilter !== 'all') {
+                const paymentMethod = payment.paymentMethod?.toUpperCase() || ''
+                if (paymentMethod !== paymentMethodFilter.toUpperCase()) {
+                  return false
+                }
+              }
+              return true
+            })
+
+            // Pagination calculation
+            const totalPages = Math.ceil(filteredPayments.length / pageSize)
+            const startIndex = (currentPage - 1) * pageSize
+            const endIndex = startIndex + pageSize
+            const paginatedPayments = filteredPayments.slice(startIndex, endIndex)
+
+            return filteredPayments.length > 0 ? (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontSize: '14px'
+              }}>
+                <thead>
+                  <tr style={{
+                    background: 'var(--bg-secondary)',
+                    borderBottom: '2px solid var(--border-primary)'
+                  }}>
+                    <th style={{
+                      padding: '12px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: 'var(--text-primary)',
+                      borderRight: '1px solid var(--border-primary)'
+                    }}>Payment ID</th>
+                    <th style={{
+                      padding: '12px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: 'var(--text-primary)',
+                      borderRight: '1px solid var(--border-primary)'
+                    }}>Invoice ID</th>
+                    <th style={{
+                      padding: '12px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: 'var(--text-primary)',
+                      borderRight: '1px solid var(--border-primary)'
+                    }}>Loại giao dịch</th>
+                    <th style={{
+                      padding: '12px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: 'var(--text-primary)',
+                      borderRight: '1px solid var(--border-primary)'
+                    }}>Thời gian thanh toán</th>
+                    <th style={{
+                      padding: '12px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: 'var(--text-primary)',
+                      borderRight: '1px solid var(--border-primary)'
+                    }}>Số tiền thanh toán</th>
+                    <th style={{
+                      padding: '12px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: 'var(--text-primary)'
+                    }}>Phương thức thanh toán</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedPayments.map((payment: any, index: number) => (
+                    <tr 
+                      key={payment.paymentId || index}
+                      style={{
+                        borderBottom: '1px solid var(--border-primary)',
+                        transition: 'background 0.2s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'var(--bg-secondary)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent'
+                      }}
+                    >
+                      <td style={{
+                        padding: '12px',
+                        color: 'var(--text-primary)',
+                        borderRight: '1px solid var(--border-primary)'
+                      }}>
+                        {payment.paymentId}
+                      </td>
+                      <td style={{
+                        padding: '12px',
+                        color: 'var(--text-primary)',
+                        borderRight: '1px solid var(--border-primary)'
+                      }}>
+                        {payment.invoiceId}
+                      </td>
+                      <td style={{
+                        padding: '12px',
+                        color: 'var(--text-primary)',
+                        borderRight: '1px solid var(--border-primary)'
+                      }}>
+                        {formatTransactionType(payment.status)}
+                      </td>
+                      <td style={{
+                        padding: '12px',
+                        color: 'var(--text-primary)',
+                        borderRight: '1px solid var(--border-primary)'
+                      }}>
+                        {formatDateTime(payment.paidAt)}
+                      </td>
+                      <td style={{
+                        padding: '12px',
+                        textAlign: 'left',
+                        color: '#22C55E',
+                        fontWeight: '600',
+                        borderRight: '1px solid var(--border-primary)'
+                      }}>
+                        {Number(payment.amount || 0).toLocaleString('vi-VN')} VNĐ
+                      </td>
+                      <td style={{
+                        padding: '12px',
+                        color: 'var(--text-primary)'
+                      }}>
+                        {formatPaymentMethod(payment.paymentMethod)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginTop: '20px',
+                  paddingTop: '20px',
+                  borderTop: '1px solid var(--border-primary)'
+                }}>
+                  <div style={{
+                    fontSize: '14px',
+                    color: 'var(--text-secondary)'
+                  }}>
+                    Hiển thị {startIndex + 1}-{Math.min(endIndex, filteredPayments.length)} trong tổng số {filteredPayments.length} giao dịch
+                  </div>
+                  <div style={{
+                    display: 'flex',
+                    gap: '8px',
+                    alignItems: 'center'
+                  }}>
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={currentPage === 1}
+                      style={{
+                        padding: '8px 16px',
+                        border: '1px solid var(--border-primary)',
+                        borderRadius: '8px',
+                        background: currentPage === 1 ? 'var(--bg-secondary)' : 'var(--bg-card)',
+                        color: currentPage === 1 ? 'var(--text-tertiary)' : 'var(--text-primary)',
+                        cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+                        fontSize: '14px',
+                        fontWeight: '500'
+                      }}
+                    >
+                      Trước
+                    </button>
+                    <div style={{
+                      display: 'flex',
+                      gap: '4px',
+                      alignItems: 'center'
+                    }}>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                        // Chỉ hiển thị một số trang xung quanh trang hiện tại
+                        if (
+                          page === 1 ||
+                          page === totalPages ||
+                          (page >= currentPage - 1 && page <= currentPage + 1)
+                        ) {
+                          return (
+                            <button
+                              key={page}
+                              onClick={() => setCurrentPage(page)}
+                              style={{
+                                padding: '8px 12px',
+                                border: '1px solid var(--border-primary)',
+                                borderRadius: '8px',
+                                background: currentPage === page ? '#FFD875' : 'var(--bg-card)',
+                                color: currentPage === page ? '#000' : 'var(--text-primary)',
+                                cursor: 'pointer',
+                                fontSize: '14px',
+                                fontWeight: currentPage === page ? '600' : '400',
+                                minWidth: '36px'
+                              }}
+                            >
+                              {page}
+                            </button>
+                          )
+                        } else if (
+                          page === currentPage - 2 ||
+                          page === currentPage + 2
+                        ) {
+                          return (
+                            <span key={page} style={{ color: 'var(--text-secondary)', padding: '0 4px' }}>
+                              ...
+                            </span>
+                          )
+                        }
+                        return null
+                      })}
+                    </div>
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                      disabled={currentPage === totalPages}
+                      style={{
+                        padding: '8px 16px',
+                        border: '1px solid var(--border-primary)',
+                        borderRadius: '8px',
+                        background: currentPage === totalPages ? 'var(--bg-secondary)' : 'var(--bg-card)',
+                        color: currentPage === totalPages ? 'var(--text-tertiary)' : 'var(--text-primary)',
+                        cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+                        fontSize: '14px',
+                        fontWeight: '500'
+                      }}
+                    >
+                      Sau
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            ) : (
+              <div style={{ 
+                padding: '48px',
+                textAlign: 'center',
+                color: 'var(--text-secondary)',
+                fontSize: '14px'
+              }}>
+                {payments.length > 0 
+                  ? 'Không có giao dịch phù hợp với bộ lọc đã chọn'
+                  : 'Không có giao dịch thanh toán trong khoảng thời gian đã chọn'}
+              </div>
+            )
+          })()}
+        </div>
+      ) : (
+        <>
+          {/* Stats Cards */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -1417,13 +1848,22 @@ export default function ReportsManagement() {
               </p>
             </div>
 
-            {/* Booking đã thanh toán */}
+            {/* Booking đã thanh toán - Đếm từ payments có status COMPLETED (từ booking) */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '12px', borderBottom: '1px solid var(--border-primary)' }}>
               <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: 0 }}>
                 Booking đã thanh toán
               </p>
               <p style={{ fontSize: '16px', fontWeight: '600', color: '#22C55E', margin: 0 }}>
-                {bookingData?.paidBookings ? bookingData.paidBookings.toLocaleString('vi-VN') : '0'}
+                {(() => {
+                  // Đếm số booking unique từ payments có status COMPLETED (từ booking, không phải từ order)
+                  const bookingPayments = payments.filter((p: any) => 
+                    p.status?.toUpperCase() === 'COMPLETED' && 
+                    p.bookingId != null && 
+                    p.orderId == null
+                  )
+                  const uniqueBookingIds = new Set(bookingPayments.map((p: any) => p.bookingId).filter((id: any) => id != null))
+                  return uniqueBookingIds.size > 0 ? uniqueBookingIds.size.toLocaleString('vi-VN') : (bookingData?.paidBookings ? bookingData.paidBookings.toLocaleString('vi-VN') : '0')
+                })()}
               </p>
             </div>
 
@@ -1519,6 +1959,8 @@ export default function ReportsManagement() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }
