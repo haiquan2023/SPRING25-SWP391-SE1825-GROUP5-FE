@@ -37,8 +37,8 @@ const convertPartToProduct = (part: Part): Product => {
       partId: part.partId,
       id: String(part.partId),
       name: part.partName,
-      price: normalizedPrice,
-      unitPrice: normalizedPrice,
+      price: unitPrice,
+      unitPrice: unitPrice,
       brand: part.brand ?? '',
       category: part.brand ?? '',
       rating: part.rating ?? 0,
@@ -114,34 +114,65 @@ export default function ProductDetail() {
 
   useEffect(() => {
     const loadProduct = async () => {
-      if (!id) return
+      if (!id) {
+        setError('ID sản phẩm không hợp lệ')
+        setLoading(false)
+        return
+      }
 
       try {
         setLoading(true)
         setError(null)
 
-        const allPartsResponse = await PartService.getPartAvailability()
-        if (allPartsResponse.success) {
-          setAllParts(allPartsResponse.data)
+        // Load all parts for related products (optional, không block main flow)
+        try {
+          const allPartsResponse = await PartService.getPartAvailability()
+          if (allPartsResponse.success && Array.isArray(allPartsResponse.data)) {
+            setAllParts(allPartsResponse.data)
+          }
+        } catch (partsError) {
+          console.warn('[ProductDetail] Không thể tải danh sách sản phẩm liên quan:', partsError)
+          // Không set error vì đây chỉ là optional data
         }
 
-        const productId = parseInt(id)
+        const productId = parseInt(id, 10)
+        if (isNaN(productId) || productId <= 0) {
+          setError('ID sản phẩm không hợp lệ')
+          setLoading(false)
+          return
+        }
+
         const response = await PartService.getPartById(productId)
 
         if (response.success && response.data) {
           const partData = response.data
+          
+          // Validate required fields
+          if (!partData.partId || !partData.partName) {
+            console.error('[ProductDetail] Dữ liệu sản phẩm không đầy đủ:', partData)
+            setError('Dữ liệu sản phẩm không hợp lệ')
+            setLoading(false)
+            return
+          }
+
           const productData = convertPartToProduct(partData)
           setProduct(productData)
         } else {
-          setError('Không tìm thấy sản phẩm')
+          // Service trả về success: false
+          const errorMessage = response.message || 'Không tìm thấy sản phẩm'
+          console.error('[ProductDetail] API trả về lỗi:', errorMessage, response)
+          setError(errorMessage)
         }
       } catch (error: any) {
+        console.error('[ProductDetail] Lỗi khi tải sản phẩm:', error)
+        
         if (error?.response?.status === 403) {
           setError('Không có quyền truy cập sản phẩm này')
         } else if (error?.response?.status === 404) {
           setError('Không tìm thấy sản phẩm')
         } else {
-          setError('Có lỗi xảy ra khi tải sản phẩm')
+          const errorMessage = error?.userMessage || error?.message || 'Có lỗi xảy ra khi tải sản phẩm'
+          setError(errorMessage)
         }
       } finally {
         setLoading(false)
